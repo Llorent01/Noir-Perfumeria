@@ -30,6 +30,10 @@ def crear_app():
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     # Evita el error "MySQL server has gone away" cuando una conexión lleva mucho tiempo inactiva
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 280}
+    if os.getenv("MYSQL_SSL") == "1":
+        # TiDB Cloud (y Aiven) exigen conexión cifrada
+        import certifi
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"]["connect_args"] = {"ssl": {"ca": certifi.where()}}
     if en_vercel:
         # En Vercel cada función abre sus propias conexiones: se limitan para no llenar el máximo de Aiven
         app.config["SQLALCHEMY_ENGINE_OPTIONS"].update({"pool_size": 1, "max_overflow": 2})
