@@ -72,7 +72,7 @@ def test_csv_respeta_los_mismos_filtros(admin_cliente, perfume, perfume2):
     clientes = [f[2] for f in filas[1:] if f and f[2]]
     assert clientes == ["Luis", "Ana"]
     total = [f for f in filas if f and "Total" in f[6]][0]
-    assert total[7:] == ["95000", "65000", "30000"]  # total, abonado, debe de las 2 ventas Afnan
+    assert total[7:] == ["95000", "0", "95000", "0", "65000", "30000"]  # subtotal, descuento, total, costo, abonado, debe
 
 
 def test_csv_sin_filtros_y_con_tildes(admin_cliente, perfume, perfume2):

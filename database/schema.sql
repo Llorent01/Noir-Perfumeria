@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS `perfumes` (
   `imagen` varchar(255) DEFAULT NULL,
   `mas_vendido` tinyint(4) NOT NULL DEFAULT 0,
   `disponible` tinyint(4) NOT NULL DEFAULT 1,
+  `imagen_tipo` varchar(10) DEFAULT NULL,
+  `imagen_datos` mediumblob DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -53,6 +55,9 @@ CREATE TABLE IF NOT EXISTS `pedidos` (
   `fecha` datetime NOT NULL DEFAULT current_timestamp(),
   `total` int(11) NOT NULL,
   `estado` varchar(20) NOT NULL DEFAULT 'registrado',
+  `subtotal` int(11) NOT NULL DEFAULT 0,
+  `descuento` int(11) NOT NULL DEFAULT 0,
+  `descuento_porcentaje` tinyint(4) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `usuario_id` (`usuario_id`),
   CONSTRAINT `pedidos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
@@ -61,15 +66,46 @@ CREATE TABLE IF NOT EXISTS `pedidos` (
 CREATE TABLE IF NOT EXISTS `detalle_pedido` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `pedido_id` int(11) NOT NULL,
-  `perfume_id` int(11) NOT NULL,
+  `perfume_id` int(11) DEFAULT NULL,
   `ml` int(11) NOT NULL,
   `cantidad` int(11) NOT NULL,
   `precio` int(11) NOT NULL,
+  `perfume_otro` varchar(100) DEFAULT NULL,
+  `marca_otro` varchar(60) DEFAULT NULL,
+  `costo` int(11) NOT NULL DEFAULT 0,
+  `ml_sin_stock` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `pedido_id` (`pedido_id`),
   KEY `detalle_pedido_ibfk_2` (`perfume_id`),
   CONSTRAINT `detalle_pedido_ibfk_1` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`) ON DELETE CASCADE,
   CONSTRAINT `detalle_pedido_ibfk_2` FOREIGN KEY (`perfume_id`) REFERENCES `perfumes` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `compras` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `perfume_id` int(11) NOT NULL,
+  `fecha` date NOT NULL,
+  `ml_comprados` int(11) NOT NULL,
+  `ml_restantes` int(11) NOT NULL,
+  `costo_total` int(11) NOT NULL,
+  `nota` varchar(255) DEFAULT NULL,
+  `creado` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `perfume_id` (`perfume_id`),
+  CONSTRAINT `compras_ibfk_1` FOREIGN KEY (`perfume_id`) REFERENCES `perfumes` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `venta_lotes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `detalle_id` int(11) NOT NULL,
+  `compra_id` int(11) NOT NULL,
+  `ml` int(11) NOT NULL,
+  `costo` int(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `detalle_id` (`detalle_id`),
+  KEY `compra_id` (`compra_id`),
+  CONSTRAINT `venta_lotes_ibfk_1` FOREIGN KEY (`detalle_id`) REFERENCES `detalle_pedido` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `venta_lotes_ibfk_2` FOREIGN KEY (`compra_id`) REFERENCES `compras` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `abonos` (

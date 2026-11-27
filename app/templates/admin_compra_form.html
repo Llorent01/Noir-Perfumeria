@@ -1,0 +1,84 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Registrar compra — Noir{% endblock %}
+{% block contenido %}
+
+  <a href="{{ url_for('inventario.lista') }}" class="adm-back">← Volver a inventario</a>
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Nueva compra</span>
+      <h1>Registrar compra de perfume</h1>
+      <p>Cada compra suma ML al inventario con su costo. Cuando vendas ese perfume, el sistema descuenta los ML y calcula el costo de lo vendido.</p>
+    </div>
+  </div>
+
+  <form class="form-validar" method="post" action="{{ url_for('inventario.nueva_compra') }}">
+    <input type="hidden" name="token" value="{{ token }}">
+
+    <section class="adm-card">
+      <h2>Datos de la compra</h2>
+      <div class="adm-fields">
+        <div class="field full">
+          <label for="perfume_id">Perfume</label>
+          <select id="perfume_id" name="perfume_id" required>
+            <option value="">Elige un perfume…</option>
+            {% for p in perfumes %}
+              <option value="{{ p.id }}" {% if d.perfume_id == p.id|string %}selected{% endif %}>{{ p.nombre }} — {{ p.marca }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="frascos">Cantidad de frascos</label>
+          <input type="number" id="frascos" name="frascos" min="1" step="1" value="{{ d.frascos }}" required>
+        </div>
+        <div class="field">
+          <label for="ml_frasco">ML de cada frasco</label>
+          <input type="number" id="ml_frasco" name="ml_frasco" min="1" step="1" value="{{ d.ml_frasco }}" required>
+        </div>
+        <div class="field">
+          <label for="costo">Costo total de la compra</label>
+          <div class="adm-money"><span>$</span><input type="number" id="costo" name="costo" min="1" step="1" value="{{ d.costo }}" required></div>
+        </div>
+        <div class="field">
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" name="fecha" value="{{ d.fecha }}" max="{{ hoy }}" required>
+        </div>
+        <div class="field full">
+          <label for="nota">Nota (opcional)</label>
+          <textarea id="nota" name="nota" rows="2" maxlength="255">{{ d.nota }}</textarea>
+        </div>
+      </div>
+      <p class="adm-hint" id="textoCompra"></p>
+    </section>
+
+    {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+
+    <div class="adm-form-actions">
+      <a href="{{ url_for('inventario.lista') }}" class="btn btn-outline">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Guardar compra</button>
+    </div>
+  </form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+var campoFrascos = document.getElementById("frascos");
+var campoMlFrasco = document.getElementById("ml_frasco");
+var campoCosto = document.getElementById("costo");
+var textoCompra = document.getElementById("textoCompra");
+
+function mostrarCompra() {
+  var ml = (Number(campoFrascos.value) || 0) * (Number(campoMlFrasco.value) || 0);
+  var costo = Number(campoCosto.value) || 0;
+  if (ml > 0 && costo > 0) {
+    textoCompra.textContent = "Entran " + ml.toLocaleString("es-CO") + " ML al inventario, a $" +
+      Math.round(costo / ml).toLocaleString("es-CO") + " por ML.";
+  } else {
+    textoCompra.textContent = "";
+  }
+}
+[campoFrascos, campoMlFrasco, campoCosto].forEach(function (c) { c.addEventListener("input", mostrarCompra); });
+mostrarCompra();
+</script>
+{% endblock %}

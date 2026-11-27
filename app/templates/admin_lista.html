@@ -55,7 +55,7 @@
         <tr>
           <td>
             <div class="adm-product">
-              <div class="adm-thumb"><img src="{{ url_for('static', filename=p.imagen) if p.imagen else '' }}" alt="" onerror="this.style.display='none';"></div>
+              <div class="adm-thumb"><img src="{{ p.url_imagen }}" alt="" onerror="this.style.display='none';"></div>
               <div>
                 <div class="adm-product-name">
                   {{ p.nombre }}

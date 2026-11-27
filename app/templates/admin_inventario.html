@@ -1,0 +1,84 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Inventario — Noir{% endblock %}
+{% block contenido %}
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Control</span>
+      <h1>Inventario</h1>
+      <p>Registra cada compra de perfume con su costo. Así el sistema sabe cuántos ML quedan y cuánto costó lo que vendes.</p>
+    </div>
+    <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
+      <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
+    </svg>
+  </div>
+
+  <div class="adm-stats">
+    <div class="adm-stat"><div class="adm-stat-label">ML en inventario</div><div class="adm-stat-value">{{ "{:,}".format(datos.ml).replace(",", ".") }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Valor del inventario</div><div class="adm-stat-value">{{ datos.valor|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Perfumes con stock</div><div class="adm-stat-value">{{ datos.perfumes }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Total comprado</div><div class="adm-stat-value">{{ datos.invertido|pesos }}</div></div>
+  </div>
+
+  {% if mensaje %}<div class="adm-msg {{ tipo }}">{{ mensaje }}</div>{% endif %}
+
+  <div class="adm-filtros-botones" style="margin-bottom:1.2rem;">
+    <a href="{{ url_for('inventario.nueva_compra') }}" class="btn btn-primary">Registrar compra</a>
+  </div>
+
+  <h2 style="margin:1rem 0;">Stock por perfume</h2>
+  <div class="adm-table-wrap">
+    {% if filas|length == 0 %}
+      <div class="adm-empty">Todavía no has registrado compras. Empieza con el botón "Registrar compra".</div>
+    {% else %}
+    <table class="adm-table">
+      <thead><tr><th>Perfume</th><th>ML disponibles</th><th>Costo por ML</th><th>Valor en inventario</th></tr></thead>
+      <tbody>
+        {% for f in filas %}
+        <tr>
+          <td>{{ f.perfume.nombre }}<div class="adm-product-meta">{{ f.perfume.marca }} · {{ f.compras }} compra{{ "s" if f.compras != 1 }}</div></td>
+          <td class="num">{{ f.ml }} ML{% if f.ml == 0 %}<div class="adm-product-meta">Agotado</div>{% endif %}</td>
+          <td class="num">{{ f.costo_ml|pesos }}</td>
+          <td class="num">{{ f.valor|pesos }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+  <h2 style="margin:2rem 0 1rem;">Compras registradas</h2>
+  <div class="adm-table-wrap">
+    {% if compras|length == 0 %}
+      <div class="adm-empty">No hay compras registradas.</div>
+    {% else %}
+    <table class="adm-table">
+      <thead><tr><th>Fecha</th><th>Perfume</th><th>Compró</th><th>Quedan</th><th>Costo total</th><th></th></tr></thead>
+      <tbody>
+        {% for c in compras %}
+        <tr>
+          <td>{{ c.fecha|dia }}</td>
+          <td>{{ c.perfume.nombre }}{% if c.nota %}<div class="adm-product-meta">{{ c.nota }}</div>{% endif %}</td>
+          <td class="num">{{ c.ml_comprados }} ML</td>
+          <td class="num">{{ c.ml_restantes }} ML</td>
+          <td class="num">{{ c.costo_total|pesos }}</td>
+          <td>
+            <div class="adm-actions">
+              {% if c.ml_restantes == c.ml_comprados %}
+              <form method="post" action="{{ url_for('inventario.eliminar_compra', id=c.id) }}" onsubmit="return confirm('¿Eliminar esta compra?');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="adm-btn-del">Eliminar</button>
+              </form>
+              {% else %}
+                <span class="adm-product-meta">Con ventas</span>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+{% endblock %}

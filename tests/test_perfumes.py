@@ -7,6 +7,11 @@ from app.models import Perfume
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
 
+def url_de(app, perfume):
+    with app.test_request_context():
+        return perfume.url_imagen
+
+
 def datos(**cambios):
     base = {"token": TOKEN, "nombre": "Nuevo", "marca": "Marca", "genero": "Hombre", "familia": "Fam",
             "familia_tag": "Tag", "precio5": "25000", "precio10": "45000", "disponible": "1",
@@ -29,7 +34,34 @@ def test_crear_perfume_con_imagen_y_precios(app, admin_cliente):
     assert r.status_code == 302
     p = Perfume.query.filter_by(nombre="Nuevo").first()
     assert {t.ml: t.precio for t in p.tamanos} == {5: 25000, 10: 45000, 15: 60000, 100: 300000}
-    assert p.imagen.startswith("img/Perfume 100ml/") and os.path.exists(os.path.join(app.static_folder, p.imagen))
+    assert p.imagen.startswith("db:") and p.imagen_tipo == "png" and p.imagen_datos == PNG
+    assert not os.path.exists(os.path.join(app.static_folder, "img", "Perfume 100ml", "foto.png"))
+
+
+def test_imagen_subida_se_sirve_desde_la_base_de_datos(app, admin_cliente, cliente):
+    enviar(admin_cliente, "/admin/perfume/nuevo")
+    p = Perfume.query.filter_by(nombre="Nuevo").first()
+    url = url_de(app, p)
+    r = cliente.get(url)
+    assert r.status_code == 200 and r.mimetype == "image/png" and r.data == PNG
+    assert "immutable" in r.headers["Cache-Control"] and r.headers["X-Content-Type-Options"] == "nosniff"
+    assert cliente.get("/api/perfumes").get_json()[-1]["image"] == url
+
+
+def test_imagen_nueva_reemplaza_a_la_anterior_y_cambia_la_url(app, admin_cliente, cliente):
+    enviar(admin_cliente, "/admin/perfume/nuevo")
+    p = Perfume.query.filter_by(nombre="Nuevo").first()
+    antes = url_de(app, p)
+    jpg = b"\xff\xd8\xff" + b"1" * 40
+    enviar(admin_cliente, f"/admin/perfume/{p.id}/editar", imagen=(io.BytesIO(jpg), "otra.jpg"))
+    db.session.refresh(p)
+    assert url_de(app, p) != antes and p.imagen_tipo == "jpg"
+    assert cliente.get(url_de(app, p)).data == jpg
+
+
+def test_imagen_inexistente_da_404(cliente, perfume):
+    assert cliente.get(f"/imagen/{perfume.id}").status_code == 404
+    assert cliente.get("/imagen/99999").status_code == 404
 
 
 def test_validaciones_de_perfume(admin_cliente):
@@ -41,12 +73,13 @@ def test_validaciones_de_perfume(admin_cliente):
     assert Perfume.query.count() == 0
 
 
-def test_imagen_obligatoria_al_crear_pero_no_al_editar(admin_cliente, perfume):
+def test_imagen_obligatoria_al_crear_pero_no_al_editar(app, admin_cliente, perfume):
     assert "imagen" in enviar(admin_cliente, "/admin/perfume/nuevo", imagen=(io.BytesIO(b""), "")).get_data(as_text=True).lower()
     r = enviar(admin_cliente, f"/admin/perfume/{perfume.id}/editar", nombre="9PM Editado", imagen=(io.BytesIO(b""), ""))
     assert r.status_code == 302
     db.session.refresh(perfume)
     assert perfume.nombre == "9PM Editado" and perfume.imagen == "img/a.jpg"
+    assert url_de(app, perfume).endswith("/static/img/a.jpg")
 
 
 def test_editar_quita_presentacion_vacia(admin_cliente, perfume):

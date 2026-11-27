@@ -8,7 +8,7 @@
     <div>
       <span class="eyebrow">Nueva venta</span>
       <h1>Registrar venta</h1>
-      <p>Anota el cliente, el perfume y cuánto pagó. Si pagó menos del total, la diferencia queda como deuda y podrás registrar abonos después.</p>
+      <p>Anota el cliente, el perfume, el precio y cuánto pagó. Si pagó menos del total, la diferencia queda como deuda y podrás registrar abonos después.</p>
     </div>
   </div>
 
@@ -16,7 +16,7 @@
     <input type="hidden" name="token" value="{{ token }}">
 
     <section class="adm-card">
-      <h2>Datos de la venta</h2>
+      <h2>Perfume y presentación</h2>
       <div class="adm-fields">
         <div class="field full">
           <label for="cliente">Nombre del cliente</label>
@@ -26,27 +26,87 @@
           <label for="perfume_id">Perfume</label>
           <select id="perfume_id" name="perfume_id" required>
             <option value="">Elige un perfume…</option>
+            <option value="otro" {% if d.perfume_id == "otro" %}selected{% endif %}>Otro perfume (que no está en el catálogo)</option>
             {% for p in perfumes %}
               <option value="{{ p.id }}" {% if d.perfume_id == p.id|string %}selected{% endif %}>{{ p.nombre }} — {{ p.marca }}</option>
             {% endfor %}
           </select>
+          <p class="adm-hint" id="textoStock"></p>
         </div>
+
+        <div class="field full" id="bloqueOtro" hidden>
+          <div class="adm-fields" style="margin:0;">
+            <div class="field">
+              <label for="perfume_otro">Nombre del perfume</label>
+              <input type="text" id="perfume_otro" name="perfume_otro" maxlength="100" value="{{ d.perfume_otro }}" required>
+            </div>
+            <div class="field">
+              <label for="marca_otro">Marca</label>
+              <input type="text" id="marca_otro" name="marca_otro" maxlength="60" value="{{ d.marca_otro }}">
+            </div>
+            <div class="field">
+              <label for="costo_otro">Costo del producto vendido (opcional)</label>
+              <div class="adm-money"><span>$</span><input type="number" id="costo_otro" name="costo_otro" min="0" step="1" value="{{ d.costo_otro }}"></div>
+            </div>
+          </div>
+          <p class="adm-hint">Este perfume no se agrega al catálogo; solo queda guardado en la venta y en los reportes.</p>
+        </div>
+
         <div class="field">
-          <label for="ml">Presentación</label>
-          <select id="ml" name="ml">
+          <label for="presentacion">Presentación</label>
+          <select id="presentacion" name="presentacion">
             {% for m in [5, 10, 100] %}
-              <option value="{{ m }}" {% if d.ml == m|string %}selected{% endif %}>{{ m }} ML{{ " (frasco completo)" if m == 100 }}</option>
+              <option value="{{ m }}" {% if d.presentacion == m|string %}selected{% endif %}>{{ m }} ML{{ " (frasco completo)" if m == 100 }}</option>
             {% endfor %}
+            <option value="personalizada" {% if d.presentacion == "personalizada" %}selected{% endif %}>Presentación personalizada</option>
           </select>
+        </div>
+        <div class="field" id="bloqueMl" hidden>
+          <label for="ml_personalizado">ML de la presentación</label>
+          <input type="number" id="ml_personalizado" name="ml_personalizado" min="1" max="1000" step="1" value="{{ d.ml_personalizado }}" required>
         </div>
         <div class="field">
           <label for="cantidad">Cantidad</label>
           <input type="number" id="cantidad" name="cantidad" min="1" step="1" value="{{ d.cantidad }}" required>
         </div>
+      </div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Precio y descuento</h2>
+      <div class="adm-fields">
         <div class="field">
-          <label for="total">Total a pagar</label>
-          <div class="adm-money"><span>$</span><input type="number" id="total" name="total" min="1" step="1" value="{{ d.total }}" required></div>
+          <label for="subtotal">Precio de venta (subtotal)</label>
+          <div class="adm-money"><span>$</span><input type="number" id="subtotal" name="subtotal" min="1" step="1" value="{{ d.subtotal }}" required></div>
+          <p class="adm-hint" id="textoPorMl"></p>
         </div>
+        <div class="field">
+          <label for="descuento_tipo">Descuento</label>
+          <select id="descuento_tipo" name="descuento_tipo">
+            <option value="ninguno" {% if d.descuento_tipo == "ninguno" %}selected{% endif %}>Sin descuento</option>
+            <option value="porcentaje" {% if d.descuento_tipo == "porcentaje" %}selected{% endif %}>Porcentaje (%)</option>
+            <option value="fijo" {% if d.descuento_tipo == "fijo" %}selected{% endif %}>Cantidad fija ($)</option>
+          </select>
+        </div>
+        <div class="field" id="bloqueDescuento" hidden>
+          <label for="descuento_valor" id="etiquetaDescuento">Valor del descuento</label>
+          <input type="number" id="descuento_valor" name="descuento_valor" min="0" step="1" value="{{ d.descuento_valor }}" required>
+          <div class="adm-chips" id="atajos">
+            <button type="button" class="btn btn-outline" data-pct="10">10%</button>
+            <button type="button" class="btn btn-outline" data-pct="15">15%</button>
+            <button type="button" class="btn btn-outline" data-pct="20">20%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-resumen">
+        <div><span>Subtotal</span><strong id="verSubtotal">$0</strong></div>
+        <div><span>Descuento</span><strong id="verDescuento">$0</strong></div>
+        <div class="total"><span>Total a pagar</span><strong id="verTotal">$0</strong></div>
+      </div>
+      <input type="hidden" id="total" value="">
+
+      <div class="adm-fields" style="margin-top:1.2rem;">
         <div class="field">
           <label for="abono">Pagó ahora</label>
           <div class="adm-money"><span>$</span><input type="number" id="abono" name="abono" min="0" step="1" data-menor-igual="total" value="{{ d.abono }}"></div>
@@ -70,49 +130,125 @@
 {% block scripts %}
 <script>
 var precios = {{ precios|tojson }};
-var totalTocado = {{ "true" if d.total else "false" }};
+var stock = {{ stock|tojson }};
+var subtotalTocado = {{ "true" if d.subtotal else "false" }};
 var abonoTocado = {{ "true" if d.abono else "false" }};
 
 var campoPerfume = document.getElementById("perfume_id");
-var campoMl = document.getElementById("ml");
+var campoPresentacion = document.getElementById("presentacion");
+var campoMl = document.getElementById("ml_personalizado");
 var campoCantidad = document.getElementById("cantidad");
-var campoTotal = document.getElementById("total");
+var campoSubtotal = document.getElementById("subtotal");
+var campoTipo = document.getElementById("descuento_tipo");
+var campoValor = document.getElementById("descuento_valor");
 var campoAbono = document.getElementById("abono");
-var textoDebe = document.getElementById("textoDebe");
+var campoTotal = document.getElementById("total");
 
-function sugerirTotal() {
-  var lista = precios[campoPerfume.value];
-  if (!totalTocado && lista && lista[campoMl.value]) {
-    campoTotal.value = lista[campoMl.value] * (Number(campoCantidad.value) || 1);
-  }
-  if (!abonoTocado) {
-    campoAbono.value = campoTotal.value;
-  }
-  // Si estos campos tenían un error viejo, se vuelve a revisar con el valor nuevo
-  [campoTotal, campoAbono].forEach(function (campo) {
-    if (campo.classList.contains("campo-invalido")) {
-      validarCampo(campo);
-    }
-  });
-  mostrarDebe();
+function mostrarBloque(bloque, campos, visible) {
+  bloque.hidden = !visible;
+  campos.forEach(function (c) { c.disabled = !visible; });
 }
 
-function mostrarDebe() {
-  var total = Number(campoTotal.value) || 0;
-  var abono = Number(campoAbono.value) || 0;
-  if (total > 0) {
-    var debe = total - abono;
-    textoDebe.textContent = debe > 0 ? "Quedaría debiendo $" + debe.toLocaleString("es-CO") : "Pagada completa";
+function pesos(n) {
+  return "$" + Math.round(n).toLocaleString("es-CO");
+}
+
+function mlVendidos() {
+  var ml = campoPresentacion.value === "personalizada" ? Number(campoMl.value) : Number(campoPresentacion.value);
+  return (ml || 0) * (Number(campoCantidad.value) || 0);
+}
+
+function calcularDescuento(subtotal) {
+  var valor = Number(campoValor.value) || 0;
+  if (campoTipo.value === "porcentaje") {
+    return Math.floor((subtotal * valor * 2 + 100) / 200);
+  }
+  if (campoTipo.value === "fijo") {
+    return valor;
+  }
+  return 0;
+}
+
+function actualizar() {
+  var esOtro = campoPerfume.value === "otro";
+  mostrarBloque(document.getElementById("bloqueOtro"),
+    [document.getElementById("perfume_otro"), document.getElementById("marca_otro"), document.getElementById("costo_otro")], esOtro);
+  mostrarBloque(document.getElementById("bloqueMl"), [campoMl], campoPresentacion.value === "personalizada");
+  mostrarBloque(document.getElementById("bloqueDescuento"), [campoValor], campoTipo.value !== "ninguno");
+
+  // El tope del descuento depende del tipo: 100% o el subtotal
+  if (campoTipo.value === "porcentaje") {
+    campoValor.max = 100;
+    campoValor.dataset.menorIgual = "";
+    document.getElementById("etiquetaDescuento").textContent = "Porcentaje de descuento";
   } else {
-    textoDebe.textContent = "";
+    campoValor.removeAttribute("max");
+    campoValor.dataset.menorIgual = "subtotal";
+    campoValor.dataset.mensajeTope = "El descuento no puede ser mayor al subtotal.";
+    document.getElementById("etiquetaDescuento").textContent = "Descuento en pesos";
+  }
+  document.getElementById("atajos").hidden = campoTipo.value !== "porcentaje";
+
+  // Sugerir el precio de lista cuando el perfume y la presentación lo tienen
+  var lista = precios[campoPerfume.value];
+  if (!subtotalTocado && lista && lista[campoPresentacion.value]) {
+    campoSubtotal.value = lista[campoPresentacion.value] * (Number(campoCantidad.value) || 1);
+  }
+
+  var subtotal = Number(campoSubtotal.value) || 0;
+  var descuento = calcularDescuento(subtotal);
+  var total = subtotal - descuento;
+  if (total < 0) { total = 0; }
+
+  document.getElementById("verSubtotal").textContent = pesos(subtotal);
+  document.getElementById("verDescuento").textContent = descuento > subtotal ? "Mayor al subtotal" : "-" + pesos(descuento);
+  document.getElementById("verTotal").textContent = pesos(total);
+  campoTotal.value = total;
+
+  var ml = mlVendidos();
+  document.getElementById("textoPorMl").textContent = (ml > 0 && subtotal > 0)
+    ? "Son " + ml + " ML en total: " + pesos(subtotal / ml) + " por ML." : "";
+
+  var aviso = "";
+  if (!esOtro && campoPerfume.value !== "") {
+    var hay = stock[campoPerfume.value] || 0;
+    if (hay === 0) {
+      aviso = "Este perfume no tiene inventario cargado: la venta se guarda, pero sin costo.";
+    } else if (ml > hay) {
+      aviso = "En inventario quedan " + hay + " ML y esta venta usa " + ml + " ML.";
+    } else {
+      aviso = "En inventario: " + hay + " ML.";
+    }
+  }
+  document.getElementById("textoStock").textContent = aviso;
+
+  if (!abonoTocado) {
+    campoAbono.value = total > 0 ? total : "";
+  }
+  [campoSubtotal, campoValor, campoAbono].forEach(function (campo) {
+    if (campo.classList.contains("campo-invalido")) { validarCampo(campo); }
+  });
+  mostrarDebe(total);
+}
+
+function mostrarDebe(total) {
+  var abono = Number(campoAbono.value) || 0;
+  var texto = document.getElementById("textoDebe");
+  if (Number(campoSubtotal.value) > 0) {
+    var debe = total - abono;
+    texto.textContent = debe > 0 ? "Quedaría debiendo " + pesos(debe) : "Pagada completa";
+  } else {
+    texto.textContent = "";
   }
 }
 
-campoPerfume.onchange = sugerirTotal;
-campoMl.onchange = sugerirTotal;
-campoCantidad.oninput = sugerirTotal;
-campoTotal.oninput = function () { totalTocado = true; sugerirTotal(); };
-campoAbono.oninput = function () { abonoTocado = true; mostrarDebe(); };
-mostrarDebe();
+[campoPerfume, campoPresentacion, campoTipo].forEach(function (c) { c.addEventListener("change", actualizar); });
+[campoMl, campoCantidad, campoValor].forEach(function (c) { c.addEventListener("input", actualizar); });
+campoSubtotal.addEventListener("input", function () { subtotalTocado = true; actualizar(); });
+campoAbono.addEventListener("input", function () { abonoTocado = true; mostrarDebe(Number(campoTotal.value) || 0); });
+document.querySelectorAll("#atajos button").forEach(function (boton) {
+  boton.addEventListener("click", function () { campoValor.value = boton.dataset.pct; actualizar(); });
+});
+actualizar();
 </script>
 {% endblock %}

@@ -18,22 +18,29 @@ from app.api import api
 from app.gastos import gastos
 from app.dashboard import dashboard
 from app.reportes import reportes
+from app.inventario import inventario
 
 
 def crear_app():
-    app = Flask(__name__)
+    # Los archivos estáticos viven en public/static: Vercel solo sirve así los estáticos
+    app = Flask(__name__, static_folder="../public/static", static_url_path="/static")
+    en_vercel = bool(os.getenv("VERCEL"))
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "clave-de-desarrollo")
     app.config["SQLALCHEMY_DATABASE_URI"] = armar_url()
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     # Evita el error "MySQL server has gone away" cuando una conexión lleva mucho tiempo inactiva
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 280}
+    if en_vercel:
+        # En Vercel cada función abre sus propias conexiones: se limitan para no llenar el máximo de Aiven
+        app.config["SQLALCHEMY_ENGINE_OPTIONS"].update({"pool_size": 1, "max_overflow": 2})
+        app.config["SESSION_COOKIE_SECURE"] = True
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
     db.init_app(app)
     login_manager.init_app(app)
-    for blueprint in (auth, tienda, admin, ventas, usuarios, api, gastos, dashboard, reportes):
+    for blueprint in (auth, tienda, admin, ventas, usuarios, api, gastos, dashboard, reportes, inventario):
         app.register_blueprint(blueprint)
 
     app.jinja_env.globals["token_csrf"] = token_csrf

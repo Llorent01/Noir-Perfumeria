@@ -98,7 +98,7 @@ def movimientos(desde=None, hasta=None, tipo="todos", buscar=""):
             linea = pedido.detalle
             detalle = pedido.cliente_nombre
             if linea:
-                detalle += " · " + linea.perfume.nombre + " " + str(linea.ml) + " ML"
+                detalle += " · " + linea.nombre + " " + str(linea.ml) + " ML"
             lista.append({"fecha": abono.fecha, "con_hora": True, "tipo": "ingreso",
                           "concepto": "Abono de venta #" + str(pedido.id), "detalle": detalle,
                           "categoria": "Venta", "monto": abono.monto, "url": "/admin/ventas/" + str(pedido.id)})

@@ -1,7 +1,6 @@
 import os
 import secrets
-import time
-from flask import Blueprint, render_template, request, redirect, url_for, session, abort, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, session, abort
 from sqlalchemy.exc import IntegrityError
 from app.auth import admin_requerido
 from app.seguridad import token_csrf, token_valido
@@ -67,7 +66,7 @@ def panel():
     mensajes = {
         "eliminado": ("Perfume eliminado.", "ok"),
         "guardado": ("Perfume guardado.", "ok"),
-        "conpedidos": ("No se puede eliminar: el perfume tiene pedidos registrados.", "error"),
+        "conpedidos": ("No se puede eliminar: el perfume tiene ventas o compras de inventario registradas.", "error"),
         "error": ("No se pudo completar la acción.", "error")
     }
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
@@ -125,6 +124,8 @@ def formulario(id=0):
                     error = "Los precios opcionales deben ser números enteros o quedar vacíos."
 
         ruta_imagen = d["imagen"]
+        datos_imagen = None
+        tipo_imagen = None
         archivo = request.files.get("imagen")
 
         if error == "":
@@ -138,11 +139,9 @@ def formulario(id=0):
                 elif peso > 2 * 1024 * 1024:
                     error = "La imagen pesa más de 2 MB."
                 else:
-                    nombre_archivo = "perfume_" + str(int(time.time())) + "_" + secrets.token_hex(2) + "." + extension
-                    carpeta = os.path.join(current_app.static_folder, "img", "Perfume 100ml")
-                    os.makedirs(carpeta, exist_ok=True)
-                    archivo.save(os.path.join(carpeta, nombre_archivo))
-                    ruta_imagen = "img/Perfume 100ml/" + nombre_archivo
+                    # La foto se guarda en la base de datos, no en una carpeta, para que no se pierda
+                    datos_imagen = archivo.read()
+                    tipo_imagen = extension
             elif id == 0:
                 error = "Selecciona una imagen para el perfume."
 
@@ -158,7 +157,12 @@ def formulario(id=0):
                 perfume.familia_tag = d["familia_tag"]
                 perfume.notas = d["notas"]
                 perfume.descripcion = d["descripcion"]
-                perfume.imagen = ruta_imagen
+                if datos_imagen is not None:
+                    perfume.imagen_datos = datos_imagen
+                    perfume.imagen_tipo = tipo_imagen
+                    perfume.imagen = "db:" + secrets.token_hex(4)
+                else:
+                    perfume.imagen = ruta_imagen
                 perfume.mas_vendido = d["mas_vendido"]
                 perfume.disponible = d["disponible"]
                 for ml in TAMANOS:
@@ -171,6 +175,7 @@ def formulario(id=0):
 
     etiquetas = [fila[0] for fila in db.session.query(Perfume.familia_tag).distinct().order_by(Perfume.familia_tag)]
     return render_template("admin_formulario.html", d=d, id=id, error=error,
+                           imagen_url=perfume.url_imagen if perfume else "",
                            generos=GENEROS, etiquetas=etiquetas, token=token_csrf())
 
 

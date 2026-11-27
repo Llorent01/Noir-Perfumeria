@@ -108,7 +108,7 @@
             {% for v in ventas %}
             <tr>
               <td><a href="{{ url_for('ventas.detalle', id=v.id) }}">{{ v.cliente_nombre }}</a>
-                  <div class="adm-product-meta">{{ v.fecha|dia }}{% if v.detalle %} · {{ v.detalle.perfume.nombre }} {{ v.detalle.ml }} ML{% endif %} · {{ v.total|pesos }}</div></td>
+                  <div class="adm-product-meta">{{ v.fecha|dia }}{% if v.detalle %} · {{ v.detalle.nombre }} {{ v.detalle.ml }} ML{% endif %} · {{ v.total|pesos }}</div></td>
               <td class="num">{% if v.debe > 0 %}{{ v.debe|pesos }}{% else %}<span class="adm-pill ok">Pagada</span>{% endif %}</td>
             </tr>
             {% endfor %}

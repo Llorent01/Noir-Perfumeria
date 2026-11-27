@@ -98,8 +98,8 @@
           <h2>Imagen</h2>
           <p class="adm-card-sub">Usa una foto vertical, como las demás del catálogo.</p>
           <div class="adm-preview" id="cajaVista">
-            {% if d.imagen %}
-              <img src="{{ url_for('static', filename=d.imagen) }}" alt="" id="vista" onerror="this.style.display='none';">
+            {% if imagen_url %}
+              <img src="{{ imagen_url }}" alt="" id="vista" onerror="this.style.display='none';">
             {% else %}
               <img src="" alt="" id="vista" style="display:none;">
               <span id="sinImagen">Aún no has elegido una imagen</span>

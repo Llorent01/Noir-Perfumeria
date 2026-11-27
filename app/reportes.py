@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from sqlalchemy import or_
 from flask import Blueprint, render_template, request
 from app import finanzas
 from app.auth import admin_requerido
@@ -26,7 +27,7 @@ def leer_filtros(args):
 def consultar(f):
     consulta = (db.session.query(Pedido, DetallePedido, Perfume)
                 .join(DetallePedido, DetallePedido.pedido_id == Pedido.id)
-                .join(Perfume, Perfume.id == DetallePedido.perfume_id))
+                .outerjoin(Perfume, Perfume.id == DetallePedido.perfume_id))
     if f["desde"]:
         consulta = consulta.filter(Pedido.fecha >= datetime.combine(f["desde"], datetime.min.time()))
     if f["hasta"]:
@@ -34,15 +35,16 @@ def consultar(f):
     if f["perfume"]:
         consulta = consulta.filter(Perfume.id == f["perfume"])
     if f["marca"]:
-        consulta = consulta.filter(Perfume.marca == f["marca"])
+        consulta = consulta.filter(or_(Perfume.marca == f["marca"], DetallePedido.marca_otro == f["marca"]))
     if f["ml"]:
         consulta = consulta.filter(DetallePedido.ml == f["ml"])
 
     filas = []
     for pedido, detalle, perfume in consulta.order_by(Pedido.fecha.desc(), Pedido.id.desc()).all():
         filas.append({"id": pedido.id, "fecha": pedido.fecha, "cliente": pedido.cliente_nombre,
-                      "perfume": perfume.nombre, "marca": perfume.marca, "ml": detalle.ml,
-                      "cantidad": detalle.cantidad, "total": pedido.total,
+                      "perfume": detalle.nombre, "marca": detalle.marca, "ml": detalle.ml,
+                      "cantidad": detalle.cantidad, "subtotal": pedido.subtotal, "descuento": pedido.descuento,
+                      "total": pedido.total, "costo": detalle.costo,
                       "abonado": pedido.abonado, "debe": pedido.debe})
     return filas
 
@@ -115,7 +117,9 @@ def inicio():
     filas = consultar(f)
     agrupar, periodos = por_periodo(filas)
 
-    marcas = [m[0] for m in db.session.query(Perfume.marca).distinct().order_by(Perfume.marca).all()]
+    marcas = {m[0] for m in db.session.query(Perfume.marca).distinct().all()}
+    marcas |= {m[0] for m in db.session.query(DetallePedido.marca_otro).filter(DetallePedido.marca_otro.isnot(None)).distinct().all()}
+    marcas = sorted(m for m in marcas if m)
     perfumes = Perfume.query.order_by(Perfume.nombre).all()
     texto = {"desde": f["desde"].isoformat() if f["desde"] else "", "hasta": f["hasta"].isoformat() if f["hasta"] else "",
              "perfume": str(f["perfume"] or ""), "marca": f["marca"], "ml": str(f["ml"] or "")}
@@ -133,10 +137,12 @@ def exportar():
     salida = []
     for r in filas:
         salida.append([r["id"], r["fecha"].strftime("%d/%m/%Y %H:%M"), r["cliente"], r["perfume"], r["marca"],
-                       r["ml"], r["cantidad"], r["total"], r["abonado"], r["debe"]])
+                       r["ml"], r["cantidad"], r["subtotal"], r["descuento"], r["total"], r["costo"],
+                       r["abonado"], r["debe"]])
     t = totales(filas)
     salida.append([])
-    salida.append(["", "", "", "", "", "", "Total (" + str(t["ventas"]) + " ventas)", t["vendido"], t["abonado"], t["por_cobrar"]])
+    salida.append(["", "", "", "", "", "", "Total (" + str(t["ventas"]) + " ventas)", sum(r["subtotal"] for r in filas),
+                   sum(r["descuento"] for r in filas), t["vendido"], sum(r["costo"] for r in filas), t["abonado"], t["por_cobrar"]])
     return respuesta_csv("reporte_ventas_" + date.today().strftime("%Y%m%d") + ".csv",
                          ["Venta", "Fecha", "Cliente", "Perfume", "Marca", "Presentación (ML)", "Cantidad",
-                          "Total", "Abonado", "Debe"], salida)
+                          "Subtotal", "Descuento", "Total", "Costo", "Abonado", "Debe"], salida)

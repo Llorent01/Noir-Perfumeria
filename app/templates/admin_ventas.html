@@ -59,8 +59,8 @@
           <td>{{ p.cliente_nombre }}</td>
           <td>
             {% if p.detalle %}
-              {{ p.detalle.perfume.nombre }}
-              <div class="adm-product-meta">{{ p.detalle.cantidad }} × {{ p.detalle.ml }} ML</div>
+              {{ p.detalle.nombre }}{% if not p.detalle.perfume_id %} <span class="adm-product-meta">(otro)</span>{% endif %}
+              <div class="adm-product-meta">{{ p.detalle.cantidad }} × {{ p.detalle.ml }} ML{% if p.descuento > 0 %} · Desc. {{ p.descuento|pesos }}{% endif %}</div>
             {% endif %}
           </td>
           <td class="num">{{ p.total|pesos }}</td>

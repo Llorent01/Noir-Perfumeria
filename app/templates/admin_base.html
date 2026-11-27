@@ -20,6 +20,7 @@
     <nav class="adm-bar-nav">
       <a href="{{ url_for('dashboard.inicio') }}" class="{{ 'active' if request.endpoint == 'dashboard.inicio' }}">Dashboard</a>
       <a href="{{ url_for('ventas.lista') }}" class="{{ 'active' if request.blueprint == 'ventas' }}">Ventas</a>
+      <a href="{{ url_for('inventario.lista') }}" class="{{ 'active' if request.blueprint == 'inventario' }}">Inventario</a>
       <a href="{{ url_for('gastos.lista') }}" class="{{ 'active' if request.blueprint == 'gastos' }}">Gastos</a>
       <a href="{{ url_for('dashboard.historial') }}" class="{{ 'active' if request.endpoint == 'dashboard.historial' }}">Historial</a>
       <a href="{{ url_for('reportes.inicio') }}" class="{{ 'active' if request.blueprint == 'reportes' }}">Reportes</a>

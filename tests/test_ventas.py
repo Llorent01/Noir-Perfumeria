@@ -4,15 +4,15 @@ from app.models import Pedido, Abono
 
 
 def venta(perfume, **cambios):
-    datos = {"token": TOKEN, "cliente": "Ana", "perfume_id": str(perfume.id), "ml": "5", "cantidad": "2",
-             "total": "50000", "abono": "20000"}
+    datos = {"token": TOKEN, "cliente": "Ana", "perfume_id": str(perfume.id), "presentacion": "5", "cantidad": "2",
+             "subtotal": "50000", "abono": "20000"}
     datos.update(cambios)
     return datos
 
 
 def test_registrar_venta_con_deuda(admin_cliente, perfume):
     r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
-    assert "msg=registrada" in r.headers["Location"]
+    assert "msg=sinstock" in r.headers["Location"]  # el perfume de la prueba no tiene inventario cargado
     p = Pedido.query.one()
     assert (p.total, p.abonado, p.debe) == (50000, 20000, 30000)
     assert p.detalle.ml == 5 and p.detalle.cantidad == 2 and p.detalle.precio == 25000
@@ -27,16 +27,16 @@ def test_venta_pagada_y_sin_abono(admin_cliente, perfume):
 
 def test_validaciones_de_venta(admin_cliente, perfume):
     casos = [({"cliente": ""}, "nombre del cliente"), ({"perfume_id": ""}, "Elige un perfume"),
-             ({"ml": "7"}, "presentación válida"), ({"cantidad": "0"}, "cantidad"), ({"total": "0"}, "total"),
+             ({"presentacion": "7"}, "presentación válida"), ({"cantidad": "0"}, "cantidad"), ({"subtotal": "0"}, "precio de venta"),
              ({"abono": "60000"}, "mayor que el total"), ({"abono": "x"}, "número entero"),
-             ({"ml": "100", "total": "1"}, None)]
+             ({"presentacion": "100", "subtotal": "1"}, None)]
     for cambio, texto in casos[:-1]:
         assert texto in admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, **cambio)).get_data(as_text=True), texto
     assert Pedido.query.count() == 0
 
 
 def test_presentacion_inexistente_en_el_perfume(admin_cliente, perfume2):
-    r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume2, ml="100"))
+    r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume2, presentacion="100"))
     assert "no tiene presentación" in r.get_data(as_text=True) and Pedido.query.count() == 0
 
 
