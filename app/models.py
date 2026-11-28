@@ -33,6 +33,8 @@ class Perfume(db.Model):
     # Las fotos subidas desde el panel se guardan aquí, dentro de la base de datos
     imagen_tipo = db.Column(db.String(10))
     imagen_datos = db.deferred(db.Column(db.LargeBinary(16777215)))
+    # 1 = perfume comprado con el dinero del socio inversionista
+    es_socio = db.Column(db.SmallInteger, nullable=False, default=0)
 
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
 
@@ -142,6 +144,16 @@ class Abono(db.Model):
     pedido_id = db.Column(db.Integer, db.ForeignKey("pedidos.id", ondelete="CASCADE"), nullable=False)
     monto = db.Column(db.Integer, nullable=False)
     fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+
+class Socio(db.Model):
+    __tablename__ = "socio"
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100), nullable=False)
+    capital = db.Column(db.Integer, nullable=False)
+    porcentaje = db.Column(db.SmallInteger, nullable=False, default=50)
+    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
 
 
 class Gasto(db.Model):

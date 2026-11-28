@@ -130,6 +130,13 @@
             </span>
             <input type="checkbox" class="adm-switch" name="mas_vendido" value="1" {% if d.mas_vendido == 1 %}checked{% endif %}>
           </label>
+          <label class="adm-switch-row">
+            <span class="adm-switch-text">
+              <strong>Es del socio</strong>
+              <span>Se compró con el dinero del socio. Sus ventas cuentan en la pantalla Socio.</span>
+            </span>
+            <input type="checkbox" class="adm-switch" name="es_socio" value="1" {% if d.es_socio == 1 %}checked{% endif %}>
+          </label>
         </section>
       </div>
 

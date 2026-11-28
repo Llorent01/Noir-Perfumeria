@@ -1347,3 +1347,7 @@ input[type="date"]{ color-scheme: dark; }
 .adm-chips .btn{ padding:.35rem .9rem; font-size:.7rem; }
 .adm-msg.aviso{ border-left-color: #c9a24a; }
 [hidden]{ display:none !important; }
+
+/* Barra de avance del capital del socio */
+.adm-barra{ height: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-bottom: .9rem; }
+.adm-barra-llena{ height: 100%; background: var(--accent); }

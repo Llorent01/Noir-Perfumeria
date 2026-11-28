@@ -24,6 +24,7 @@
       <a href="{{ url_for('dashboard.historial') }}" class="{{ 'active' if request.endpoint == 'dashboard.historial' }}">Historial</a>
       <a href="{{ url_for('reportes.inicio') }}" class="{{ 'active' if request.blueprint == 'reportes' }}">Reportes</a>
       <a href="{{ url_for('admin.panel') }}" class="{{ 'active' if request.blueprint == 'admin' }}">Perfumes</a>
+      <a href="{{ url_for('socio.inicio') }}" class="{{ 'active' if request.blueprint == 'socio' }}">Socio</a>
       <a href="{{ url_for('usuarios.lista') }}" class="{{ 'active' if request.blueprint == 'usuarios' }}">Usuarios</a>
     </nav>
     <div class="adm-bar-user">

@@ -87,13 +87,13 @@ def formulario(id=0):
 
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
-         "ml_frasco": "100"}
+         "es_socio": 0, "ml_frasco": "100"}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
     if perfume:
         for campo in ["nombre", "marca", "genero", "familia", "familia_tag", "notas",
-                      "descripcion", "imagen", "mas_vendido", "disponible"]:
+                      "descripcion", "imagen", "mas_vendido", "disponible", "es_socio"]:
             d[campo] = getattr(perfume, campo) or ""
         for t in perfume.tamanos:
             if t.ml > 20:
@@ -113,6 +113,7 @@ def formulario(id=0):
         d["genero"] = request.form.get("genero", "")
         d["mas_vendido"] = 1 if request.form.get("mas_vendido") else 0
         d["disponible"] = 1 if request.form.get("disponible") else 0
+        d["es_socio"] = 1 if request.form.get("es_socio") else 0
         for ml in TAMANOS:
             d["precio" + str(ml)] = request.form.get("precio" + str(ml), "").strip()
         d["ml_frasco"] = request.form.get("ml_frasco", "100").strip() or "100"
@@ -175,6 +176,7 @@ def formulario(id=0):
                     perfume.imagen = ruta_imagen
                 perfume.mas_vendido = d["mas_vendido"]
                 perfume.disponible = d["disponible"]
+                perfume.es_socio = d["es_socio"]
                 frasco = int(d["ml_frasco"]) if str(d["ml_frasco"]).isdigit() else 100
                 for t in list(perfume.tamanos):
                     if t.ml > 20 and t.ml != frasco:
