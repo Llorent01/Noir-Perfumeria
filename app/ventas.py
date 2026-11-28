@@ -23,6 +23,15 @@ def precios_por_perfume():
     return mapa
 
 
+def frascos_por_perfume():
+    # {id_perfume: ML del frasco completo} (100, 75, etc.)
+    mapa = {}
+    for p in Perfume.query.all():
+        if p.frasco:
+            mapa[p.id] = p.frasco.ml
+    return mapa
+
+
 @ventas.route("/")
 @admin_requerido
 def lista():
@@ -80,6 +89,9 @@ def nueva():
         if d["presentacion"] == "personalizada":
             if entero_positivo(d["ml_personalizado"]):
                 ml = int(d["ml_personalizado"])
+        elif d["presentacion"] == "frasco":
+            if perfume is not None and perfume.frasco:
+                ml = perfume.frasco.ml
         elif d["presentacion"] in [str(m) for m in PRESENTACIONES]:
             ml = int(d["presentacion"])
 
@@ -159,7 +171,7 @@ def nueva():
 
     perfumes = Perfume.query.order_by(Perfume.nombre).all()
     return render_template("admin_venta_form.html", d=d, error=error, perfumes=perfumes,
-                           precios=precios_por_perfume(), token=token_csrf())
+                           precios=precios_por_perfume(), frascos=frascos_por_perfume(), token=token_csrf())
 
 
 def mostrar_detalle(pedido, error="", mensaje=""):

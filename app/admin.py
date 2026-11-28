@@ -86,7 +86,8 @@ def formulario(id=0):
             abort(404)
 
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
-         "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1}
+         "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
+         "ml_frasco": "100"}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
@@ -95,7 +96,11 @@ def formulario(id=0):
                       "descripcion", "imagen", "mas_vendido", "disponible"]:
             d[campo] = getattr(perfume, campo) or ""
         for t in perfume.tamanos:
-            d["precio" + str(t.ml)] = t.precio
+            if t.ml > 20:
+                d["precio100"] = t.precio
+                d["ml_frasco"] = str(t.ml)
+            else:
+                d["precio" + str(t.ml)] = t.precio
 
     error = ""
 
@@ -110,6 +115,7 @@ def formulario(id=0):
         d["disponible"] = 1 if request.form.get("disponible") else 0
         for ml in TAMANOS:
             d["precio" + str(ml)] = request.form.get("precio" + str(ml), "").strip()
+        d["ml_frasco"] = request.form.get("ml_frasco", "100").strip() or "100"
 
         if d["nombre"] == "" or d["marca"] == "" or d["familia"] == "" or d["familia_tag"] == "":
             error = "Completa nombre, marca, familia y tipo de fragancia."
@@ -122,6 +128,10 @@ def formulario(id=0):
                 valor = str(d["precio" + str(ml)])
                 if valor != "" and not precio_valido(valor):
                     error = "Los precios opcionales deben ser números enteros o quedar vacíos."
+
+        if error == "" and str(d["precio100"]) != "":
+            if not d["ml_frasco"].isdigit() or not (21 <= int(d["ml_frasco"]) <= 1000):
+                error = "Los ML del frasco completo deben ser un número entre 21 y 1000."
 
         ruta_imagen = d["imagen"]
         datos_imagen = None
@@ -165,8 +175,13 @@ def formulario(id=0):
                     perfume.imagen = ruta_imagen
                 perfume.mas_vendido = d["mas_vendido"]
                 perfume.disponible = d["disponible"]
-                for ml in TAMANOS:
+                frasco = int(d["ml_frasco"]) if str(d["ml_frasco"]).isdigit() else 100
+                for t in list(perfume.tamanos):
+                    if t.ml > 20 and t.ml != frasco:
+                        perfume.tamanos.remove(t)
+                for ml in [5, 10, 15, 20]:
                     guardar_tamano(perfume, ml, str(d["precio" + str(ml)]))
+                guardar_tamano(perfume, frasco, str(d["precio100"]))
                 db.session.commit()
                 return redirect(url_for("admin.panel", msg="guardado"))
             except IntegrityError:

@@ -54,9 +54,10 @@
         <div class="field">
           <label for="presentacion">Presentación</label>
           <select id="presentacion" name="presentacion">
-            {% for m in [5, 10, 100] %}
-              <option value="{{ m }}" {% if d.presentacion == m|string %}selected{% endif %}>{{ m }} ML{{ " (frasco completo)" if m == 100 }}</option>
+            {% for m in [5, 10] %}
+              <option value="{{ m }}" {% if d.presentacion == m|string %}selected{% endif %}>{{ m }} ML</option>
             {% endfor %}
+            <option value="frasco" {% if d.presentacion == "frasco" or d.presentacion == "100" %}selected{% endif %}>Frasco completo</option>
             <option value="personalizada" {% if d.presentacion == "personalizada" %}selected{% endif %}>Presentación personalizada</option>
           </select>
         </div>
@@ -129,6 +130,7 @@
 {% block scripts %}
 <script>
 var precios = {{ precios|tojson }};
+var frascos = {{ frascos|tojson }};
 var subtotalTocado = {{ "true" if d.subtotal else "false" }};
 var abonoTocado = {{ "true" if d.abono else "false" }};
 
@@ -151,9 +153,15 @@ function pesos(n) {
   return "$" + Math.round(n).toLocaleString("es-CO");
 }
 
+// ML de la presentación elegida (el frasco completo depende del perfume: 100, 75, etc.)
+function mlPresentacion() {
+  if (campoPresentacion.value === "personalizada") { return Number(campoMl.value) || 0; }
+  if (campoPresentacion.value === "frasco") { return frascos[campoPerfume.value] || 0; }
+  return Number(campoPresentacion.value) || 0;
+}
+
 function mlVendidos() {
-  var ml = campoPresentacion.value === "personalizada" ? Number(campoMl.value) : Number(campoPresentacion.value);
-  return (ml || 0) * (Number(campoCantidad.value) || 0);
+  return mlPresentacion() * (Number(campoCantidad.value) || 0);
 }
 
 function calcularDescuento(subtotal) {
@@ -189,9 +197,14 @@ function actualizar() {
 
   // Sugerir el precio de lista cuando el perfume y la presentación lo tienen
   var lista = precios[campoPerfume.value];
-  if (!subtotalTocado && lista && lista[campoPresentacion.value]) {
-    campoSubtotal.value = lista[campoPresentacion.value] * (Number(campoCantidad.value) || 1);
+  var mlLista = mlPresentacion();
+  if (!subtotalTocado && lista && campoPresentacion.value !== "personalizada" && lista[mlLista]) {
+    campoSubtotal.value = lista[mlLista] * (Number(campoCantidad.value) || 1);
   }
+  // El texto de la opción muestra los ML reales del frasco de ese perfume
+  var opcionFrasco = campoPresentacion.querySelector('option[value="frasco"]');
+  var mlFrasco = frascos[campoPerfume.value];
+  opcionFrasco.textContent = mlFrasco ? "Frasco completo (" + mlFrasco + " ML)" : "Frasco completo";
 
   var subtotal = Number(campoSubtotal.value) || 0;
   var descuento = calcularDescuento(subtotal);

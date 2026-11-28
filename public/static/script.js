@@ -83,6 +83,11 @@ function defaultSizeFor(p){
   return "10";
 }
 
+// El "frasco completo" se guarda con la clave "100", pero puede tener otros ML (p. ej. 75)
+function mlDe(p, size){
+  return size === "100" ? (p.fullMl || 100) : size;
+}
+
 function sizeBoxesHTML(p, activeSize){
   const entries = [];
   if (p.full100) entries.push({ size: "100", price: p.full100 });
@@ -92,14 +97,14 @@ function sizeBoxesHTML(p, activeSize){
   <div class="size-boxes" data-id="${p.id}">
     ${entries.map(e => `
     <button type="button" class="size-box ${activeSize === e.size ? "active" : ""}" data-size="${e.size}">
-      <span class="size-box-ml">${e.size} ML</span>
+      <span class="size-box-ml">${mlDe(p, e.size)} ML</span>
       <span class="size-box-price">${fmt(e.price)}</span>
     </button>`).join("")}
   </div>`;
 }
 
-function cardPriceHTML(size, price){
-  return `<span class="card-price-size">${size} ML —</span> <span class="card-price-amount">${fmt(price)}</span>`;
+function cardPriceHTML(p, size, price){
+  return `<span class="card-price-size">${mlDe(p, size)} ML —</span> <span class="card-price-amount">${fmt(price)}</span>`;
 }
 
 function priceFor(p, size){
@@ -163,8 +168,8 @@ function decantCard(p, mode){
       <span class="card-brand">${p.brand}</span>
       <h3 class="card-name">${p.name}</h3>
       <span class="card-family">${p.family}</span>
-      <div class="card-price">${cardPriceHTML(size, price)}</div>
-      <div class="size-label">Tamaño: <strong>${size} ML</strong></div>
+      <div class="card-price">${cardPriceHTML(p, size, price)}</div>
+      <div class="size-label">Tamaño: <strong>${mlDe(p, size)} ML</strong></div>
       ${sizeBoxesHTML(p, size)}
       ${actions}
     </div>
@@ -264,8 +269,8 @@ function cartTotal(){
   }, 0);
 }
 
-function variantLabel(size){
-  return size === "100" ? "Perfume completo — 100 ML" : `Decant — ${size} ML`;
+function variantLabel(p, size){
+  return size === "100" ? `Perfume completo — ${mlDe(p, size)} ML` : `Decant — ${size} ML`;
 }
 
 function renderCart(){
@@ -285,7 +290,7 @@ function renderCart(){
         <div class="cart-item-media"><img src="${p.image}" alt="${p.name}"></div>
         <div class="cart-item-info">
           <div class="cart-item-name">${p.name}</div>
-          <div class="cart-item-variant">${variantLabel(c.size)}</div>
+          <div class="cart-item-variant">${variantLabel(p, c.size)}</div>
           <div class="cart-item-row">
             <div class="qty-control">
               <button type="button" class="qty-minus">−</button>
@@ -316,7 +321,7 @@ function buildCartWhatsappMessage(){
   cart.forEach(c => {
     const p = byId(c.id);
     const price = priceFor(p, c.size);
-    msg += `Perfume: ${p.name}\nPresentación: ${c.size === "100" ? "100 ML (frasco completo)" : c.size + " ML (decant)"}\nCantidad: ${c.qty}\nPrecio: ${fmt(price * c.qty)}\n\n`;
+    msg += `Perfume: ${p.name}\nPresentación: ${c.size === "100" ? mlDe(p, c.size) + " ML (frasco completo)" : c.size + " ML (decant)"}\nCantidad: ${c.qty}\nPrecio: ${fmt(price * c.qty)}\n\n`;
   });
   msg += `Total del pedido: ${fmt(cartTotal())}`;
   return msg;
@@ -348,9 +353,9 @@ function attachSizeBoxEvents(scopeEl){
         const p = byId(id);
         const price = priceFor(p, newSize);
         const priceEl = card.querySelector(".card-price");
-        if (priceEl) priceEl.innerHTML = cardPriceHTML(newSize, price);
+        if (priceEl) priceEl.innerHTML = cardPriceHTML(p, newSize, price);
         const labelStrong = card.querySelector(".size-label strong");
-        if (labelStrong) labelStrong.textContent = `${newSize} ML`;
+        if (labelStrong) labelStrong.textContent = `${mlDe(p, newSize)} ML`;
       });
     });
   });
@@ -374,7 +379,7 @@ function attachAddCartEvents(scopeEl){
     if (!isEffectivelyInStock(p)) return; // agotado: el botón queda deshabilitado, sin acción
     const size = selectedSize[id] || defaultSizeFor(p);
     const price = priceFor(p, size);
-    const presentacion = size === "100" ? "100 ML (frasco completo)" : `${size} ML (decant)`;
+    const presentacion = size === "100" ? `${mlDe(p, size)} ML (frasco completo)` : `${size} ML (decant)`;
     const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: 1\nPrecio: ${fmt(price)}`;
     btn.href = waLink(msg);
   });
@@ -475,7 +480,7 @@ function renderModalVariants(){
   const full      = variants.filter(v => v.tier === "full");
 
   const optBtn = (v, extraClass) => `
-    <button type="button" class="size-opt ${extraClass} ${modalSize === v.size ? "active" : ""}" data-size="${v.size}">${v.size} ML</button>`;
+    <button type="button" class="size-opt ${extraClass} ${modalSize === v.size ? "active" : ""}" data-size="${v.size}">${mlDe(p, v.size)} ML</button>`;
 
   let html = "";
   if (primary.length){
@@ -492,7 +497,7 @@ function renderModalVariants(){
       <span class="variant-group-label">Perfume completo</span>
       ${full.map(v => `
       <button type="button" class="variant-full ${modalSize === v.size ? "active" : ""}" data-size="${v.size}">
-        <span class="variant-full-label">100 ML — frasco original</span>
+        <span class="variant-full-label">${mlDe(p, v.size)} ML — frasco original</span>
         <span class="variant-full-price">${fmt(v.price)}</span>
       </button>`).join("")}
     </div>`;
@@ -513,9 +518,9 @@ function updateModalPrice(){
   const p = byId(modalProductId);
   const price = priceFor(p, modalSize);
   const isFull = modalSize === "100";
-  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${modalSize} ML</small>`;
+  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${mlDe(p, modalSize)} ML</small>`;
   if (isEffectivelyInStock(p)){
-    const presentacion = isFull ? "100 ML (frasco completo)" : `${modalSize} ML (decant)`;
+    const presentacion = isFull ? `${mlDe(p, modalSize)} ML (frasco completo)` : `${modalSize} ML (decant)`;
     const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: 1\nPrecio: ${fmt(price)}`;
     $("#modalWhatsapp").href = waLink(msg);
   }

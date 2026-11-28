@@ -85,8 +85,12 @@
               <label for="precio20">20 ML (opcional)</label>
               <div class="adm-money"><span>$</span><input type="number" id="precio20" name="precio20" min="1" step="1" value="{{ d.precio20 }}"></div>
             </div>
-            <div class="field full">
-              <label for="precio100">Frasco completo 100 ML (opcional)</label>
+            <div class="field">
+              <label for="ml_frasco">ML del frasco completo</label>
+              <input type="number" id="ml_frasco" name="ml_frasco" min="21" max="1000" step="1" value="{{ d.ml_frasco }}">
+            </div>
+            <div class="field">
+              <label for="precio100">Precio del frasco completo (opcional)</label>
               <div class="adm-money"><span>$</span><input type="number" id="precio100" name="precio100" min="1" step="1" value="{{ d.precio100 }}"></div>
             </div>
           </div>

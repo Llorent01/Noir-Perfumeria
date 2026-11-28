@@ -9,7 +9,7 @@ from app.utilidades import leer_fecha, respuesta_csv
 
 reportes = Blueprint("reportes", __name__, url_prefix="/admin/reportes")
 
-PRESENTACIONES = [5, 10, 100]
+PRESENTACIONES = [5, 10, 75, 100]
 
 
 def leer_filtros(args):

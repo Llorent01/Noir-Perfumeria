@@ -28,8 +28,9 @@ def api_perfumes():
             "inStock": p.disponible == 1
         }
         for t in p.tamanos:
-            if t.ml == 100:
+            if t.ml > 20:
                 perfume["full100"] = t.precio
+                perfume["fullMl"] = t.ml
             else:
                 perfume["price" + str(t.ml)] = t.precio
         lista.append(perfume)

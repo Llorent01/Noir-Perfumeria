@@ -37,6 +37,12 @@ class Perfume(db.Model):
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
 
     @property
+    def frasco(self):
+        # Frasco completo: el tamaño de más de 20 ML (puede ser 100, 75, etc.)
+        grandes = [t for t in self.tamanos if t.ml > 20]
+        return max(grandes, key=lambda t: t.ml) if grandes else None
+
+    @property
     def url_imagen(self):
         # Si la foto está en la base de datos, imagen guarda "db:" y un código para que el navegador la actualice
         if self.imagen and self.imagen.startswith("db:"):

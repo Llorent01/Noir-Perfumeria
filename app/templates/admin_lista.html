@@ -45,7 +45,7 @@
     <table class="adm-table">
       <thead>
         <tr>
-          <th>Perfume</th><th>Género</th><th>5 ML</th><th>10 ML</th><th>100 ML</th><th>Estado</th><th></th>
+          <th>Perfume</th><th>Género</th><th>5 ML</th><th>10 ML</th><th>Frasco completo</th><th>Estado</th><th></th>
         </tr>
       </thead>
       <tbody>
@@ -66,11 +66,14 @@
             </div>
           </td>
           <td>{{ p.genero }}</td>
-          {% for ml in [5, 10, 100] %}
-            <td class="num {{ 'num-empty' if ml == 100 and not precios[ml] else '' }}">
+          {% for ml in [5, 10] %}
+            <td class="num">
               {% if precios[ml] %}${{ "{:,}".format(precios[ml]).replace(",", ".") }}{% else %}—{% endif %}
             </td>
           {% endfor %}
+          <td class="num {{ 'num-empty' if not p.frasco else '' }}">
+            {% if p.frasco %}${{ "{:,}".format(p.frasco.precio).replace(",", ".") }} <small>({{ p.frasco.ml }} ML)</small>{% else %}—{% endif %}
+          </td>
           <td>
             {% if p.disponible == 1 %}<span class="adm-pill ok">Disponible</span>{% else %}<span class="adm-pill out">Agotado</span>{% endif %}
           </td>
