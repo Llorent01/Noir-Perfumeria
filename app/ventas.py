@@ -3,8 +3,8 @@ from sqlalchemy.exc import IntegrityError
 from app.seguridad import token_csrf, token_valido
 from app.auth import admin_requerido
 from app.database import db
-from app.models import Perfume, Pedido, DetallePedido, Abono, Compra
-from app.inventario import descontar_stock, devolver_stock
+from app.models import Perfume, Pedido, DetallePedido, Abono
+from app.inventario import devolver_stock
 
 ventas = Blueprint("ventas", __name__, url_prefix="/admin/ventas")
 
@@ -20,14 +20,6 @@ def precios_por_perfume():
     mapa = {}
     for p in Perfume.query.all():
         mapa[p.id] = {str(t.ml): t.precio for t in p.tamanos}
-    return mapa
-
-
-def stock_por_perfume():
-    # {id_perfume: ML disponibles} para avisar en el formulario si no alcanza el inventario
-    mapa = {}
-    for c in Compra.query.filter(Compra.ml_restantes > 0).all():
-        mapa[c.perfume_id] = mapa.get(c.perfume_id, 0) + c.ml_restantes
     return mapa
 
 
@@ -52,8 +44,6 @@ def lista():
 
     mensajes = {
         "registrada": ("Venta registrada.", "ok"),
-        "sinstock": ("Venta registrada, pero ese perfume no tenía inventario suficiente. "
-                     "Registra la compra en Inventario para que el costo quede completo.", "aviso"),
         "eliminada": ("Venta eliminada.", "ok"),
         "error": ("No se pudo completar la acción.", "error")
     }
@@ -158,21 +148,18 @@ def nueva():
                 pedido.detalles.append(linea)
                 if es_otro:
                     linea.costo = int(d["costo_otro"] or 0)
-                else:
-                    descontar_stock(linea, ml * cantidad)
                 if int(d["abono"] or 0) > 0:
                     pedido.abonos.append(Abono(monto=int(d["abono"])))
                 db.session.add(pedido)
                 db.session.commit()
-                aviso = "sinstock" if linea.ml_sin_stock > 0 and not es_otro else "registrada"
-                return redirect(url_for("ventas.lista", msg=aviso))
+                return redirect(url_for("ventas.lista", msg="registrada"))
             except IntegrityError:
                 db.session.rollback()
                 error = "No se pudo registrar la venta. Intenta de nuevo."
 
     perfumes = Perfume.query.order_by(Perfume.nombre).all()
     return render_template("admin_venta_form.html", d=d, error=error, perfumes=perfumes,
-                           precios=precios_por_perfume(), stock=stock_por_perfume(), token=token_csrf())
+                           precios=precios_por_perfume(), token=token_csrf())
 
 
 def mostrar_detalle(pedido, error="", mensaje=""):

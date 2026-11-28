@@ -26,12 +26,7 @@
   {% if p.detalle %}
   <div class="adm-stats tres">
     <div class="adm-stat"><div class="adm-stat-label">ML vendidos</div><div class="adm-stat-value">{{ p.detalle.ml_total }} ML</div><div class="adm-product-meta">{{ p.detalle.precio_por_ml|pesos }} por ML</div></div>
-    <div class="adm-stat"><div class="adm-stat-label">Costo del producto</div><div class="adm-stat-value">{{ p.costo|pesos }}</div></div>
-    <div class="adm-stat"><div class="adm-stat-label">Utilidad de la venta</div><div class="adm-stat-value">{{ p.utilidad|pesos }}</div></div>
   </div>
-  {% if p.detalle.ml_sin_stock > 0 and p.detalle.perfume_id %}
-    <div class="adm-msg aviso">{{ p.detalle.ml_sin_stock }} ML de esta venta no tenían inventario cargado, así que el costo está incompleto.</div>
-  {% endif %}
   {% endif %}
 
   {% if mensaje %}<div class="adm-msg ok">{{ mensaje }}</div>{% endif %}

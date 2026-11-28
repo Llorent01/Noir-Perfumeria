@@ -31,7 +31,6 @@
               <option value="{{ p.id }}" {% if d.perfume_id == p.id|string %}selected{% endif %}>{{ p.nombre }} — {{ p.marca }}</option>
             {% endfor %}
           </select>
-          <p class="adm-hint" id="textoStock"></p>
         </div>
 
         <div class="field full" id="bloqueOtro" hidden>
@@ -130,7 +129,6 @@
 {% block scripts %}
 <script>
 var precios = {{ precios|tojson }};
-var stock = {{ stock|tojson }};
 var subtotalTocado = {{ "true" if d.subtotal else "false" }};
 var abonoTocado = {{ "true" if d.abono else "false" }};
 
@@ -208,19 +206,6 @@ function actualizar() {
   var ml = mlVendidos();
   document.getElementById("textoPorMl").textContent = (ml > 0 && subtotal > 0)
     ? "Son " + ml + " ML en total: " + pesos(subtotal / ml) + " por ML." : "";
-
-  var aviso = "";
-  if (!esOtro && campoPerfume.value !== "") {
-    var hay = stock[campoPerfume.value] || 0;
-    if (hay === 0) {
-      aviso = "Este perfume no tiene inventario cargado: la venta se guarda, pero sin costo.";
-    } else if (ml > hay) {
-      aviso = "En inventario quedan " + hay + " ML y esta venta usa " + ml + " ML.";
-    } else {
-      aviso = "En inventario: " + hay + " ML.";
-    }
-  }
-  document.getElementById("textoStock").textContent = aviso;
 
   if (!abonoTocado) {
     campoAbono.value = total > 0 ? total : "";
