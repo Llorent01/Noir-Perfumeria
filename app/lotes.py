@@ -113,10 +113,14 @@ def detalle(id, error="", mensaje=""):
     if lote is None:
         abort(404)
     mensajes = {"pago": ("Pago registrado.", "ok"), "pagoeliminado": ("Pago eliminado.", "ok"),
-                "guardado": ("Lote guardado.", "ok")}
+                "guardado": ("Lote guardado.", "ok"),
+                "vinculado": ("Gasto asignado al lote.", "ok"), "desvinculado": ("Pago quitado del lote. Sigue como gasto normal.", "ok")}
     mensaje, tipo = mensajes.get(request.args.get("msg"), (mensaje, "ok"))
+    # Gastos de "Compra de perfumes" que se registraron antes y todavía no son de ningún lote
+    sueltos = (Gasto.query.filter(Gasto.categoria == "Compra de perfumes", Gasto.lote_id.is_(None))
+               .order_by(Gasto.fecha.desc(), Gasto.id.desc()).all())
     return render_template("admin_lote.html", lote=lote, r=calcular(lote), mensaje=mensaje, tipo=tipo,
-                           error=error, hoy=date.today().isoformat(), token=token_csrf())
+                           error=error, sueltos=sueltos, hoy=date.today().isoformat(), token=token_csrf())
 
 
 @lotes.route("/nuevo", methods=["GET", "POST"], defaults={"id": 0})
@@ -209,6 +213,37 @@ def nuevo_pago(id):
     db.session.add(pago)
     db.session.commit()
     return redirect(url_for("lotes.detalle", id=id, msg="pago"))
+
+
+@lotes.route("/<int:id>/vincular/<int:gasto_id>", methods=["POST"])
+@admin_requerido
+def vincular(id, gasto_id):
+    lote = db.session.get(Lote, id)
+    gasto = db.session.get(Gasto, gasto_id)
+    if lote is None or gasto is None:
+        abort(404)
+    if not token_valido():
+        return redirect(url_for("lotes.detalle", id=id))
+    if gasto.categoria != "Compra de perfumes" or gasto.lote_id is not None:
+        return detalle(id, error="Ese gasto no se puede asignar a un lote.")
+    if gasto.monto > lote.costo - lote.pagado:
+        return detalle(id, error="Ese gasto es mayor a lo que se debe de este lote.")
+    gasto.lote_id = lote.id
+    db.session.commit()
+    return redirect(url_for("lotes.detalle", id=id, msg="vinculado"))
+
+
+@lotes.route("/<int:id>/pago/<int:gasto_id>/desvincular", methods=["POST"])
+@admin_requerido
+def desvincular(id, gasto_id):
+    if not token_valido():
+        return redirect(url_for("lotes.detalle", id=id))
+    pago = db.session.get(Gasto, gasto_id)
+    if pago is None or pago.lote_id != id:
+        abort(404)
+    pago.lote_id = None
+    db.session.commit()
+    return redirect(url_for("lotes.detalle", id=id, msg="desvinculado"))
 
 
 @lotes.route("/<int:id>/pago/<int:gasto_id>/eliminar", methods=["POST"])

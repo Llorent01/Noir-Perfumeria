@@ -1,0 +1,107 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Retiros — Noir{% endblock %}
+{% block contenido %}
+
+  <a href="{{ url_for('lotes.lista') }}" class="adm-back">← Volver a lotes</a>
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Ganancias</span>
+      <h1>Retiros de ganancias</h1>
+      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de lotes ya pagados y la mitad de Noir en las ganancias de los socios. Lo que se retira baja el dinero en mano del dashboard.</p>
+    </div>
+    <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
+      <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
+    </svg>
+  </div>
+
+  {% if mensaje %}<div class="adm-msg {{ tipo }}">{{ mensaje }}</div>{% endif %}
+
+  <div class="adm-stats tres">
+    <div class="adm-stat"><div class="adm-stat-label">Total retirado</div><div class="adm-stat-value">{{ total_retirado|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Fondo de Noir para reinvertir</div><div class="adm-stat-value">{{ c.fondo|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Retenido por lotes con deuda</div><div class="adm-stat-value">{{ c.retenido|pesos }}</div></div>
+  </div>
+
+  <section class="adm-card">
+    <h2>Cuenta de cada dueño</h2>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Dueño</th><th>De lotes</th><th>De socios</th><th>Le ha tocado</th><th>Ya retiró</th><th>Disponible</th></tr></thead>
+        <tbody>
+          {% for f in c.filas %}
+          <tr>
+            <td>{{ f.nombre }}</td>
+            <td class="num">{{ f.lotes|pesos }}</td>
+            <td class="num">{{ f.socios|pesos }}</td>
+            <td class="num">{{ f.total|pesos }}</td>
+            <td class="num">{{ f.retirado|pesos }}</td>
+            <td class="num"><strong>{{ f.disponible|pesos }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="adm-card">
+    <h2>Registrar retiro</h2>
+    {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+    <form method="post" class="form-validar" action="{{ url_for('retiros.inicio') }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="adm-fields">
+        <div class="field">
+          <label for="dueno">Quién retira</label>
+          <select id="dueno" name="dueno">
+            {% for n, nombre in nombres.items() %}<option value="{{ n }}" {% if d.dueno == n|string %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="monto">Monto</label>
+          <div class="adm-money"><span>$</span><input type="number" id="monto" name="monto" min="1" step="1" value="{{ d.monto }}" required></div>
+        </div>
+        <div class="field">
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" name="fecha" value="{{ d.fecha }}" max="{{ hoy }}" required>
+        </div>
+        <div class="field">
+          <label for="nota">Nota (opcional)</label>
+          <input type="text" id="nota" name="nota" maxlength="255" value="{{ d.nota }}">
+        </div>
+      </div>
+      <div class="adm-form-actions">
+        <button type="submit" class="btn btn-primary">Guardar retiro</button>
+      </div>
+    </form>
+  </section>
+
+  <h2 style="margin:2rem 0 1rem;">Historial de retiros</h2>
+  <div class="adm-table-wrap">
+    {% if not historial %}
+      <div class="adm-empty">Todavía no hay retiros registrados.</div>
+    {% else %}
+    <table class="adm-table">
+      <thead><tr><th>Fecha</th><th>Dueño</th><th>Monto</th><th>Nota</th><th></th></tr></thead>
+      <tbody>
+        {% for r in historial %}
+        <tr>
+          <td>{{ r.fecha|dia }}</td>
+          <td>{{ nombres[r.dueno] }}</td>
+          <td class="num">{{ r.monto|pesos }}</td>
+          <td>{{ r.nota or "—" }}</td>
+          <td>
+            <div class="adm-actions">
+              <form method="post" action="{{ url_for('retiros.eliminar', id=r.id) }}" onsubmit="return confirm('¿Eliminar este retiro?');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="adm-btn-del">Eliminar</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+{% endblock %}

@@ -264,3 +264,18 @@ class LotePerfume(db.Model):
     perfume_id = db.Column(db.Integer, db.ForeignKey("perfumes.id", ondelete="CASCADE"), nullable=False)
 
     perfume = db.relationship("Perfume")
+
+
+class Retiro(db.Model):
+    __tablename__ = "retiros"
+
+    id = db.Column(db.Integer, primary_key=True)
+    fecha = db.Column(db.Date, nullable=False, default=date.today)
+    # 1 = dueño 1, 2 = dueño 2
+    dueno = db.Column(db.SmallInteger, nullable=False)
+    monto = db.Column(db.Integer, nullable=False)
+    nota = db.Column(db.String(255))
+    usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="SET NULL"))
+    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    usuario = db.relationship("Usuario")

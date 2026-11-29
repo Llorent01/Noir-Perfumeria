@@ -4,13 +4,14 @@
 #   Cobrado    = suma de todos los abonos (dinero que realmente entró)
 #   Por cobrar = Vendido - Cobrado
 #   Gastos     = suma de todos los gastos registrados
-#   En mano    = Cobrado - Gastos
+#   Retiros    = ganancias que los dueños ya sacaron
+#   En mano    = Cobrado - Gastos - Retiros
 #   Ganancia   = Vendido - Gastos  (cuando se cobre todo lo pendiente)
 
 from datetime import date, datetime, timedelta
 from sqlalchemy import func, desc
 from app.database import db
-from app.models import Pedido, Abono, Gasto, DetallePedido, Perfume
+from app.models import Pedido, Abono, Gasto, DetallePedido, Perfume, Retiro
 
 CATEGORIAS_GASTO = [
     "Compra de perfumes",
@@ -37,6 +38,7 @@ def resumen():
     vendido = _entero(db.session.query(func.sum(Pedido.total)).scalar())
     cobrado = _entero(db.session.query(func.sum(Abono.monto)).scalar())
     gastos = _entero(db.session.query(func.sum(Gasto.monto)).scalar())
+    retiros = _entero(db.session.query(func.sum(Retiro.monto)).scalar())
     ventas = db.session.query(func.count(Pedido.id)).scalar() or 0
 
     mes = inicio_de_mes()
@@ -50,7 +52,8 @@ def resumen():
         "cobrado": cobrado,
         "por_cobrar": vendido - cobrado,
         "gastos": gastos,
-        "en_mano": cobrado - gastos,
+        "retiros": retiros,
+        "en_mano": cobrado - gastos - retiros,
         "ganancia": vendido - gastos,
         "vendido_mes": vendido_mes,
         "cobrado_mes": cobrado_mes,

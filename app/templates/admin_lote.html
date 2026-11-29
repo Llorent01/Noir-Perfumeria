@@ -102,6 +102,10 @@
           <td>{{ g.nota or "—" }}</td>
           <td>
             <div class="adm-actions">
+              <form method="post" action="{{ url_for('lotes.desvincular', id=lote.id, gasto_id=g.id) }}" onsubmit="return confirm('¿Quitar este pago del lote? El gasto se conserva.');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="adm-btn-del">Quitar del lote</button>
+              </form>
               <form method="post" action="{{ url_for('lotes.eliminar_pago', id=lote.id, gasto_id=g.id) }}" onsubmit="return confirm('¿Eliminar este pago?');">
                 <input type="hidden" name="token" value="{{ token }}">
                 <button type="submit" class="adm-btn-del">Eliminar</button>
@@ -114,6 +118,37 @@
     </table>
     {% endif %}
   </div>
+
+  {% if sueltos and r.debe > 0 %}
+  <section class="adm-card" style="margin-top:2rem;">
+    <h2>Gastos de compra que ya tenías registrados</h2>
+    <p class="adm-card-sub">Si ya anotaste en Gastos lo que pagaste por este lote, asígnalo aquí y no lo escribas de nuevo. Se cuenta una sola vez.</p>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th><th></th></tr></thead>
+        <tbody>
+          {% for g in sueltos %}
+          <tr>
+            <td>{{ g.fecha|dia }}</td>
+            <td>{{ g.concepto }}</td>
+            <td class="num">{{ g.monto|pesos }}</td>
+            <td>
+              <div class="adm-actions">
+                {% if g.monto <= r.debe %}
+                <form method="post" action="{{ url_for('lotes.vincular', id=lote.id, gasto_id=g.id) }}">
+                  <input type="hidden" name="token" value="{{ token }}">
+                  <button type="submit" class="adm-btn-edit">Asignar a este lote</button>
+                </form>
+                {% else %}<span class="adm-product-meta">Mayor a lo que se debe</span>{% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
 
   <section class="adm-card" style="margin-top:2rem;">
     <h2>Perfumes y ventas del lote</h2>

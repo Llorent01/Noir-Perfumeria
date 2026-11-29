@@ -23,7 +23,7 @@
     <div class="kpi kpi-main">
       <div class="kpi-label">Dinero en mano</div>
       <div class="kpi-value {{ 'neg' if r.en_mano < 0 }}">{{ r.en_mano|pesos }}</div>
-      <div class="kpi-note">Cobrado − gastos. Es lo que realmente tienen disponible.</div>
+      <div class="kpi-note">Cobrado − gastos − retiros de los dueños ({{ r.retiros|pesos }}). Es lo que realmente tienen disponible.</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Ganancia total</div>

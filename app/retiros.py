@@ -1,0 +1,101 @@
+from datetime import date
+from flask import Blueprint, render_template, request, redirect, url_for, abort
+from flask_login import current_user
+from sqlalchemy import func
+from app.auth import admin_requerido
+from app.database import db
+from app.lotes import calcular as calcular_lote
+from app.socio import calcular as calcular_socio
+from app.models import Lote, Socio, Retiro
+from app.seguridad import token_csrf, token_valido
+from app.utilidades import leer_fecha
+
+retiros = Blueprint("retiros", __name__, url_prefix="/admin/retiros")
+
+NOMBRES = {1: "Dueño 1", 2: "Dueño 2"}
+
+
+def cuentas():
+    """Lo que le ha tocado a cada dueño, lo que ya sacó y lo que puede sacar ahora."""
+    de_lotes = {1: 0, 2: 0}
+    de_socios = {1: 0, 2: 0}
+    fondo = 0
+    retenido = 0
+
+    for lote in Lote.query.all():
+        r = calcular_lote(lote)
+        if r["pagado_completo"]:
+            de_lotes[1] += r["dueno1"]
+            de_lotes[2] += r["dueno2"]
+            fondo += r["fondo"]
+        else:
+            retenido += r["fondo"] + r["ganancia"]
+
+    # La mitad de Noir en las ganancias de los socios también es de los dos dueños
+    for s in Socio.query.all():
+        r = calcular_socio(s)
+        de_socios[1] += r["dueno1"]
+        de_socios[2] += r["dueno2"]
+
+    sacado = {1: 0, 2: 0}
+    for dueno, total in db.session.query(Retiro.dueno, func.sum(Retiro.monto)).group_by(Retiro.dueno).all():
+        sacado[dueno] = int(total or 0)
+
+    filas = []
+    for n in (1, 2):
+        total = de_lotes[n] + de_socios[n]
+        filas.append({"dueno": n, "nombre": NOMBRES[n], "lotes": de_lotes[n], "socios": de_socios[n],
+                      "total": total, "retirado": sacado[n], "disponible": max(total - sacado[n], 0)})
+    return {"filas": filas, "fondo": fondo, "retenido": retenido}
+
+
+@retiros.route("/", methods=["GET", "POST"])
+@admin_requerido
+def inicio():
+    c = cuentas()
+    disponible = {f["dueno"]: f["disponible"] for f in c["filas"]}
+    d = {"dueno": "1", "monto": "", "fecha": date.today().isoformat(), "nota": ""}
+    error = ""
+
+    if request.method == "POST":
+        if not token_valido():
+            return redirect(url_for("retiros.inicio"))
+        d = {campo: request.form.get(campo, "").strip() for campo in d}
+        fecha = leer_fecha(d["fecha"])
+
+        if d["dueno"] not in ("1", "2"):
+            error = "Elige quién retira."
+        elif not (d["monto"].isdigit() and int(d["monto"]) > 0):
+            error = "El monto debe ser un número entero mayor a 0."
+        elif int(d["monto"]) > disponible[int(d["dueno"])]:
+            error = "No puede retirar más de lo que tiene disponible."
+        elif fecha is None or fecha > date.today():
+            error = "La fecha no es válida."
+        elif len(d["nota"]) > 255:
+            error = "La nota es demasiado larga (máximo 255 caracteres)."
+
+        if error == "":
+            db.session.add(Retiro(fecha=fecha, dueno=int(d["dueno"]), monto=int(d["monto"]),
+                                  nota=d["nota"] or None, usuario_id=current_user.id))
+            db.session.commit()
+            return redirect(url_for("retiros.inicio", msg="guardado"))
+
+    mensajes = {"guardado": ("Retiro registrado.", "ok"), "eliminado": ("Retiro eliminado.", "ok")}
+    mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
+    historial = Retiro.query.order_by(Retiro.fecha.desc(), Retiro.id.desc()).all()
+    return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=NOMBRES,
+                           mensaje=mensaje, tipo=tipo, hoy=date.today().isoformat(), token=token_csrf(),
+                           total_retirado=sum(r.monto for r in historial))
+
+
+@retiros.route("/<int:id>/eliminar", methods=["POST"])
+@admin_requerido
+def eliminar(id):
+    if not token_valido():
+        return redirect(url_for("retiros.inicio"))
+    retiro = db.session.get(Retiro, id)
+    if retiro is None:
+        abort(404)
+    db.session.delete(retiro)
+    db.session.commit()
+    return redirect(url_for("retiros.inicio", msg="eliminado"))
