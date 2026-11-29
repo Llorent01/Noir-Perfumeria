@@ -1351,3 +1351,32 @@ input[type="date"]{ color-scheme: dark; }
 /* Barra de avance del capital del socio */
 .adm-barra{ height: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-bottom: .9rem; }
 .adm-barra-llena{ height: 100%; background: var(--accent); }
+
+/* ============ Reseñas ============ */
+.resenas-resumen{ display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; color: var(--bone); margin: 0 0 1.5rem; }
+.estrellas-fila{ display: inline-flex; gap: .1rem; letter-spacing: 0; }
+.estrella{ color: var(--line-strong); font-size: 1.05rem; }
+.estrella.llena{ color: var(--accent); }
+.resenas-grid{ display: grid; grid-template-columns: 1.6fr 1fr; gap: 2rem; align-items: start; }
+.resenas-lista{ display: grid; gap: 1rem; }
+.resena{ background: var(--surface); border: 1px solid var(--line); padding: 1.2rem 1.3rem; }
+.resena-top{ display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.resena-sobre{ font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.resena-texto{ margin: 0 0 .8rem; color: var(--cream); overflow-wrap: anywhere; white-space: pre-line; }
+.resena-pie{ display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: .8rem; color: var(--muted); }
+.resena-borrar{ background: none; border: 0; color: var(--danger); cursor: pointer; font: inherit; text-decoration: underline; }
+.resenas-vacio{ color: var(--muted); }
+.resena-msg{ padding: .8rem 1rem; margin-bottom: 1.2rem; border: 1px solid var(--line-strong); }
+.resena-msg.ok{ border-color: var(--whatsapp); color: var(--cream); }
+.resena-msg.error{ border-color: var(--danger); color: var(--cream); }
+.resena-form-caja{ background: var(--surface); border: 1px solid var(--line); padding: 1.4rem; }
+.resena-form-caja h3{ margin-top: 0; }
+.resena-form{ display: grid; gap: .6rem; }
+.resena-form label{ font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.resena-form select, .resena-form textarea{ width: 100%; background: var(--black); color: var(--cream); border: 1px solid var(--line-strong); padding: .7rem; font: inherit; }
+.estrellas-input{ display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: .15rem; }
+.estrellas-input input{ position: absolute; opacity: 0; width: 1px; height: 1px; }
+.estrellas-input label{ font-size: 2rem; line-height: 1; color: var(--line-strong); cursor: pointer; letter-spacing: 0; text-transform: none; }
+.estrellas-input input:checked ~ label, .estrellas-input label:hover, .estrellas-input label:hover ~ label{ color: var(--accent); }
+.estrellas-input input:focus-visible + label{ outline: 1px solid var(--accent); }
+@media (max-width: 860px){ .resenas-grid{ grid-template-columns: 1fr; } }

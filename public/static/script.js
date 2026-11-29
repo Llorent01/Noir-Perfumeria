@@ -34,6 +34,31 @@ function waLink(message){
   return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
 }
 
+// De cada frasco siempre se saca un decant de 5 ML para muestras
+const ML_MUESTRA = 5;
+
+// Si el carrito pide más decants de los que salen de un frasco, devuelve un aviso (o "" si todo está bien)
+function avisoDecants(){
+  const pedidos = {};
+  cart.forEach(c => {
+    if (c.size === "100") return; // el frasco completo no cuenta
+    pedidos[c.id] = (pedidos[c.id] || 0) + Number(c.size) * c.qty;
+  });
+
+  const avisos = [];
+  Object.keys(pedidos).forEach(id => {
+    const p = byId(Number(id));
+    const frasco = p.fullMl || 100;
+    const disponibles = frasco - ML_MUESTRA;
+    if (pedidos[id] > disponibles){
+      avisos.push(`• ${p.name}: pediste ${pedidos[id]} ML en decants. De un frasco de ${frasco} ML salen como máximo ${Math.floor(disponibles / 5)} decants de 5 ML o ${Math.floor(disponibles / 10)} de 10 ML, porque siempre sacamos 5 ML para muestras.`);
+    }
+  });
+
+  if (avisos.length === 0) return "";
+  return "Ojo con la cantidad:\n\n" + avisos.join("\n\n") + "\n\nPuede que no tengamos esa cantidad disponible. ¿Quieres continuar de todos modos?";
+}
+
 function svgDecant(){
   return `<svg class="ripple-svg" viewBox="0 0 120 160"><g class="bottle">
     <rect x="30" y="40" width="60" height="105" rx="5"/>
@@ -778,6 +803,12 @@ function init(){
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalOverlay").addEventListener("click", (e) => { if (e.target.id === "modalOverlay") closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeModal(); closeCart(); } });
+
+  // Antes de abrir WhatsApp con el carrito, avisa si piden más decants de los que salen de un frasco
+  $("#cartWhatsappBtn").addEventListener("click", (e) => {
+    const aviso = avisoDecants();
+    if (aviso && !confirm(aviso)) e.preventDefault();
+  });
 
   // Contact form (demo only — no backend)
   $("#contactForm").addEventListener("submit", (e) => {

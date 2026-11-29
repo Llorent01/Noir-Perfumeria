@@ -1,13 +1,33 @@
-from flask import Blueprint, render_template, jsonify, Response, abort
+from flask import Blueprint, render_template, jsonify, Response, abort, request
+from sqlalchemy import func
 from app.database import db
-from app.models import Perfume
+from app.models import Perfume, Resena
 
 tienda = Blueprint("tienda", __name__)
 
 
 @tienda.route("/")
 def inicio():
-    return render_template("tienda.html")
+    ultimas = Resena.query.order_by(Resena.fecha.desc()).limit(12).all()
+    total = Resena.query.count()
+    promedio = db.session.query(func.avg(Resena.estrellas)).scalar()
+    perfumes = Perfume.query.order_by(Perfume.marca, Perfume.nombre).all()
+
+    mensajes = {
+        "ok": ("¡Gracias! Tu reseña ya es pública.", "ok"),
+        "borrada": ("Reseña eliminada.", "ok"),
+        "perfume": ("Elige un perfume válido.", "error"),
+        "estrellas": ("Elige entre 1 y 5 estrellas.", "error"),
+        "comentario": ("El comentario debe tener entre 10 y 500 letras.", "error"),
+        "repetida": ("Ya dejaste una reseña de esto. Bórrala si quieres escribir otra.", "error"),
+        "noexiste": ("Esa reseña ya no existe.", "error"),
+        "token": ("No se pudo enviar el formulario. Intenta de nuevo.", "error"),
+    }
+    mensaje, tipo = mensajes.get(request.args.get("resena"), ("", "ok"))
+
+    return render_template("tienda.html", resenas=ultimas, total_resenas=total,
+                           promedio=round(float(promedio), 1) if promedio else 0,
+                           perfumes_resenas=perfumes, mensaje_resena=mensaje, tipo_resena=tipo)
 
 
 @tienda.route("/api/perfumes")

@@ -206,3 +206,23 @@ class VentaLote(db.Model):
     costo = db.Column(db.Integer, nullable=False)
 
     compra = db.relationship("Compra")
+
+
+class Resena(db.Model):
+    __tablename__ = "resenas"
+
+    id = db.Column(db.Integer, primary_key=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    # Si perfume_id está vacío, la reseña es sobre la página
+    perfume_id = db.Column(db.Integer, db.ForeignKey("perfumes.id", ondelete="CASCADE"))
+    estrellas = db.Column(db.SmallInteger, nullable=False)
+    comentario = db.Column(db.String(500), nullable=False)
+    fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    usuario = db.relationship("Usuario")
+    perfume = db.relationship("Perfume")
+
+    @property
+    def autor(self):
+        # Solo se muestra el primer nombre
+        return self.usuario.nombre.split()[0] if self.usuario and self.usuario.nombre.strip() else "Cliente"

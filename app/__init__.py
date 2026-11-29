@@ -17,6 +17,7 @@ from app.usuarios import usuarios
 from app.api import api
 from app.gastos import gastos
 from app.socio import socio
+from app.resenas import resenas
 from app.dashboard import dashboard
 from app.reportes import reportes
 
@@ -44,7 +45,7 @@ def crear_app():
 
     db.init_app(app)
     login_manager.init_app(app)
-    for blueprint in (auth, tienda, admin, ventas, usuarios, api, gastos, dashboard, reportes, socio):
+    for blueprint in (auth, tienda, admin, ventas, usuarios, api, gastos, dashboard, reportes, socio, resenas):
         app.register_blueprint(blueprint)
 
     app.jinja_env.globals["token_csrf"] = token_csrf

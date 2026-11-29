@@ -6,6 +6,9 @@ from app.seguridad import token_csrf, token_valido
 
 socio = Blueprint("socio", __name__, url_prefix="/admin/socio")
 
+# El reparto es fijo: 50% para el socio y 50% para Noir. No se puede cambiar desde la página.
+PORCENTAJE_SOCIO = 50
+
 
 def calcular(datos_socio):
     # Ventas de los perfumes del socio (una venta = un perfume)
@@ -15,20 +18,26 @@ def calcular(datos_socio):
                .filter(Perfume.es_socio == 1)
                .order_by(Pedido.fecha.desc()).all())
 
+    # El capital se recupera con lo cobrado (el dinero que ya tenemos en la mano)
     vendido = sum(p.total for p in pedidos)
+    cobrado = sum(p.abonado for p in pedidos)
     capital = datos_socio.capital
-    recuperado = min(vendido, capital)
-    excedente = max(vendido - capital, 0)
+    recuperado = min(cobrado, capital)
+    excedente = max(cobrado - capital, 0)
 
     # Lo que sobra después de recuperar el capital se reparte según el porcentaje del socio
-    parte_socio = excedente * datos_socio.porcentaje // 100
+    parte_socio = excedente * PORCENTAJE_SOCIO // 100
     parte_noir = excedente - parte_socio
     dueno1 = parte_noir // 2
     dueno2 = parte_noir - dueno1
 
     return {
         "pedidos": pedidos,
+        "porcentaje": PORCENTAJE_SOCIO,
+        "porcentaje_noir": 100 - PORCENTAJE_SOCIO,
         "vendido": vendido,
+        "cobrado": cobrado,
+        "por_cobrar": vendido - cobrado,
         "recuperado": recuperado,
         "pendiente": capital - recuperado,
         "avance": recuperado * 100 // capital if capital else 0,
@@ -51,9 +60,9 @@ def inicio():
     mensajes = {"guardado": ("Datos del socio guardados.", "ok")}
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
 
-    d = {"nombre": "", "capital": "", "porcentaje": "50"}
+    d = {"nombre": "", "capital": ""}
     if datos_socio:
-        d = {"nombre": datos_socio.nombre, "capital": datos_socio.capital, "porcentaje": datos_socio.porcentaje}
+        d = {"nombre": datos_socio.nombre, "capital": datos_socio.capital}
 
     return render_template("admin_socio.html", socio=datos_socio, r=resumen, perfumes=perfumes,
                            d=d, error="", mensaje=mensaje, tipo=tipo, token=token_csrf())
@@ -66,16 +75,13 @@ def guardar():
         return redirect(url_for("socio.inicio"))
 
     d = {"nombre": request.form.get("nombre", "").strip(),
-         "capital": request.form.get("capital", "").strip(),
-         "porcentaje": request.form.get("porcentaje", "").strip()}
+         "capital": request.form.get("capital", "").strip()}
 
     error = ""
     if d["nombre"] == "" or len(d["nombre"]) > 100:
         error = "Escribe el nombre del socio (máximo 100 letras)."
     elif not d["capital"].isdigit() or int(d["capital"]) <= 0:
         error = "El capital debe ser un número entero mayor a 0."
-    elif not d["porcentaje"].isdigit() or int(d["porcentaje"]) > 100:
-        error = "El porcentaje del socio debe ser un número entre 0 y 100."
 
     if error == "":
         datos_socio = Socio.query.first()
@@ -84,7 +90,7 @@ def guardar():
             db.session.add(datos_socio)
         datos_socio.nombre = d["nombre"]
         datos_socio.capital = int(d["capital"])
-        datos_socio.porcentaje = int(d["porcentaje"])
+        datos_socio.porcentaje = PORCENTAJE_SOCIO
         db.session.commit()
         return redirect(url_for("socio.inicio", msg="guardado"))
 

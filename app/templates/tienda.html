@@ -29,6 +29,7 @@
         <li><a href="#que-es-un-decant">¿Qué es un decant?</a></li>
         <li><a href="#decants" class="nav-featured">Perfumes<span class="nav-dot"></span></a></li>
         <li><a href="#nosotros">Nosotros</a></li>
+        <li><a href="#resenas">Reseñas</a></li>
         <li><a href="#contacto">Contacto</a></li>
       </ul>
     </nav>
@@ -78,6 +79,7 @@
     <li><a href="#mas-vendidos">Más vendidos</a></li>
     <li><a href="#decants">Decants</a></li>
     <li><a href="#nosotros">Nosotros</a></li>
+    <li><a href="#resenas">Reseñas</a></li>
     <li><a href="#contacto">Contacto</a></li>
   </ul>
   <div class="mobile-search">
@@ -281,6 +283,77 @@
             <line x1="16" y1="140" x2="84" y2="140" stroke-width=".6"/>
           </g>
         </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     RESEÑAS
+     ============================================================ -->
+<section class="section" id="resenas">
+  <div class="container">
+    <span class="eyebrow">Lo que dicen</span>
+    <h2 class="section-title">Reseñas</h2>
+    {% if total_resenas %}
+      <p class="resenas-resumen">
+        <span class="estrellas-fila" aria-hidden="true">{% for i in range(1, 6) %}<span class="estrella {{ 'llena' if i <= promedio|round(0, 'common') }}">★</span>{% endfor %}</span>
+        <strong>{{ promedio }}</strong> de 5 · {{ total_resenas }} reseña{{ "s" if total_resenas != 1 }}
+      </p>
+    {% endif %}
+
+    {% if mensaje_resena %}<div class="resena-msg {{ tipo_resena }}">{{ mensaje_resena }}</div>{% endif %}
+
+    <div class="resenas-grid">
+      <div class="resenas-lista">
+        {% for r in resenas %}
+          <article class="resena">
+            <div class="resena-top">
+              <span class="estrellas-fila" aria-label="{{ r.estrellas }} de 5 estrellas">{% for i in range(1, 6) %}<span class="estrella {{ 'llena' if i <= r.estrellas }}">★</span>{% endfor %}</span>
+              <span class="resena-sobre">{% if r.perfume %}{{ r.perfume.marca }} {{ r.perfume.nombre }}{% else %}La página{% endif %}</span>
+            </div>
+            <p class="resena-texto">{{ r.comentario }}</p>
+            <div class="resena-pie">
+              <span>{{ r.autor }} · {{ r.fecha.strftime("%d/%m/%Y") }}</span>
+              {% if current_user.is_authenticated and (current_user.id == r.usuario_id or current_user.rol == "admin") %}
+                <form method="post" action="{{ url_for('resenas.eliminar', id=r.id) }}" onsubmit="return confirm('¿Eliminar esta reseña?');">
+                  <input type="hidden" name="token" value="{{ token_csrf() }}">
+                  <button type="submit" class="resena-borrar">Eliminar</button>
+                </form>
+              {% endif %}
+            </div>
+          </article>
+        {% else %}
+          <p class="resenas-vacio">Aún no hay reseñas. ¡Sé la primera persona en dejar una!</p>
+        {% endfor %}
+      </div>
+
+      <div class="resena-form-caja">
+        <h3>Deja tu reseña</h3>
+        {% if current_user.is_authenticated %}
+          <form method="post" action="{{ url_for('resenas.nueva') }}" class="resena-form">
+            <input type="hidden" name="token" value="{{ token_csrf() }}">
+            <label for="rePerfume">¿Sobre qué quieres opinar?</label>
+            <select id="rePerfume" name="perfume_id">
+              <option value="">La página de Noir</option>
+              {% for p in perfumes_resenas %}<option value="{{ p.id }}">{{ p.marca }} {{ p.nombre }}</option>{% endfor %}
+            </select>
+            <label>Tu calificación</label>
+            <div class="estrellas-input">
+              {% for i in [5, 4, 3, 2, 1] %}
+                <input type="radio" id="est{{ i }}" name="estrellas" value="{{ i }}" required>
+                <label for="est{{ i }}" title="{{ i }} estrella{{ 's' if i != 1 }}">★</label>
+              {% endfor %}
+            </div>
+            <label for="reComentario">Tu comentario</label>
+            <textarea id="reComentario" name="comentario" rows="4" minlength="10" maxlength="500" required placeholder="Cuéntanos tu experiencia (mínimo 10 letras)"></textarea>
+            <button type="submit" class="btn btn-primary">Publicar reseña</button>
+          </form>
+        {% else %}
+          <p>Para dejar una reseña necesitas una cuenta en Noir.</p>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Iniciar sesión</a>
+          <a href="{{ url_for('auth.registro') }}" class="btn btn-outline">Crear cuenta</a>
+        {% endif %}
       </div>
     </div>
   </div>
