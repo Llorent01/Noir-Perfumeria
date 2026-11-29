@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+public/static/img/Perfume 100ml/perfume_*

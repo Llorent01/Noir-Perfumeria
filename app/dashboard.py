@@ -10,9 +10,16 @@ dashboard = Blueprint("dashboard", __name__, url_prefix="/admin")
 @dashboard.route("/")
 @admin_requerido
 def inicio():
+    meses = finanzas.resumen_mensual(12)
+    # La tabla llega solo hasta el mes más antiguo que tuvo movimiento (mínimo 2 meses)
+    con_datos = [i for i, m in enumerate(meses) if m["vendido"] or m["cobrado"] or m["gastos"]]
+    hasta = max(con_datos) + 1 if con_datos else 2
+    visibles = meses[:max(hasta, 2)]
     return render_template(
         "admin_dashboard.html",
         r=finanzas.resumen(),
+        meses=visibles,
+        comparativo=finanzas.comparativo(meses),
         grafico=finanzas.grafico_mensual(6),
         categorias=finanzas.gastos_por_categoria(),
         deudas=finanzas.mayores_deudas(5),
@@ -59,3 +66,13 @@ def historial_csv():
     filas.append(["", "", "", "Balance", "", t["neto"]])
     return respuesta_csv("historial_" + date.today().strftime("%Y%m%d") + ".csv",
                          ["Fecha", "Tipo", "Categoría", "Concepto", "Detalle", "Monto"], filas)
+
+
+@dashboard.route("/mensual.csv")
+@admin_requerido
+def mensual_csv():
+    filas = []
+    for m in finanzas.resumen_mensual(12):
+        filas.append([m["mes"], m["ventas"], m["vendido"], m["cobrado"], m["gastos"], m["resultado"]])
+    return respuesta_csv("resumen_mensual_" + date.today().strftime("%Y%m%d") + ".csv",
+                         ["Mes", "Ventas", "Vendido", "Cobrado", "Gastos", "Resultado (cobrado - gastos)"], filas)

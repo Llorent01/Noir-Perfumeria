@@ -97,7 +97,49 @@
     </section>
   </div>
 
-  <div class="dash-doble">
+  <section style="margin-top:2.4rem;">
+    <div class="dash-titulo"><h2>Mes a mes</h2><a href="{{ url_for('dashboard.mensual_csv') }}">Descargar CSV</a></div>
+
+    {% if comparativo %}
+    <div class="comp-grid">
+      {% for c in comparativo %}
+      <div class="comp">
+        <div class="kpi-label">{{ c.titulo }} este mes</div>
+        <div class="comp-valor">{{ c.actual|pesos }}</div>
+        <div class="comp-nota">
+          {% if c.cambio is none %}
+            {% if c.actual > 0 %}<span class="comp-chip bueno">Nuevo</span>{% endif %} Mes anterior: {{ c.anterior|pesos }}
+          {% else %}
+            <span class="comp-chip {{ 'bueno' if c.bueno else 'malo' }}">{{ "▲" if c.cambio >= 0 else "▼" }} {{ c.cambio|abs }}%</span>
+            frente al mes anterior ({{ c.anterior|pesos }})
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="adm-table-wrap" style="margin-top:1.2rem;">
+      <table class="adm-table">
+        <thead><tr><th>Mes</th><th>Ventas</th><th>Vendido</th><th>Cobrado</th><th>Gastos</th><th>Resultado</th></tr></thead>
+        <tbody>
+          {% for m in meses %}
+          <tr>
+            <td>{{ m.mes }}</td>
+            <td class="num">{{ m.ventas }}</td>
+            <td class="num">{{ m.vendido|pesos }}</td>
+            <td class="num">{{ m.cobrado|pesos }}</td>
+            <td class="num">{{ m.gastos|pesos }}</td>
+            <td class="num {{ 'mov-ingreso' if m.resultado > 0 else ('mov-gasto' if m.resultado < 0) }}">{{ m.resultado|pesos }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="adm-hint" style="margin-top:.8rem;">Resultado = cobrado − gastos del mes: el dinero real que entró menos el que salió.</p>
+  </section>
+
+  <div class="dash-doble" style="margin-top:2.4rem;">
     <section>
       <div class="dash-titulo"><h2>Últimas ventas</h2><a href="{{ url_for('ventas.lista') }}">Ver todas</a></div>
       <div class="adm-table-wrap">

@@ -2,7 +2,7 @@ import io
 from datetime import date
 from conftest import TOKEN
 from app.database import db
-from app.models import Pedido, Compra, VentaLote, Perfume, Tamano
+from app.models import Pedido, Perfume, Tamano
 
 
 def venta(perfume, **cambios):
@@ -10,13 +10,6 @@ def venta(perfume, **cambios):
              "presentacion": "5", "cantidad": "1", "subtotal": "25000", "abono": ""}
     datos.update(cambios)
     return datos
-
-
-def comprar(perfume, ml=100, costo=200000, fecha=None):
-    compra = Compra(perfume_id=perfume.id, fecha=fecha or date.today(), ml_comprados=ml, ml_restantes=ml, costo_total=costo)
-    db.session.add(compra)
-    db.session.commit()
-    return compra
 
 
 def vender(cliente, perfume, **cambios):
@@ -115,101 +108,54 @@ def test_presentacion_personalizada_valida_los_ml(admin_cliente, perfume):
 
 # ---------- inventario ----------
 
-def test_venta_descuenta_stock_y_calcula_costo_proporcional(admin_cliente, perfume):
-    compra = comprar(perfume, ml=100, costo=200000)  # $2.000 por ML
-    p = vender(admin_cliente, perfume, presentacion="personalizada", ml_personalizado="8", subtotal="30000")
-    db.session.refresh(compra)
-    assert compra.ml_restantes == 92 and p.detalle.costo == 16000 and p.detalle.ml_sin_stock == 0
-    assert p.utilidad == 14000
+
+# ---------- frasco completo de otro tamaño (75 ML) ----------
+
+def test_crear_perfume_con_frasco_de_75ml(admin_cliente):
+    import io
+    datos = {"token": TOKEN, "nombre": "Le Beau", "marca": "JPG", "genero": "Hombre", "familia": "Fam",
+             "familia_tag": "Tag", "precio5": "25000", "precio10": "45000", "precio100": "450000",
+             "ml_frasco": "75", "disponible": "1", "imagen": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 64), "f.png")}
+    r = admin_cliente.post("/admin/perfume/nuevo", data=datos, content_type="multipart/form-data")
+    assert r.status_code == 302
+    p = Perfume.query.filter_by(nombre="Le Beau").first()
+    assert {t.ml: t.precio for t in p.tamanos} == {5: 25000, 10: 45000, 75: 450000}
+    assert p.frasco.ml == 75
 
 
-def test_venta_con_varias_unidades_descuenta_ml_por_cantidad(admin_cliente, perfume):
-    compra = comprar(perfume, ml=100, costo=100000)
-    vender(admin_cliente, perfume, presentacion="10", cantidad="3", subtotal="135000")
-    db.session.refresh(compra)
-    assert compra.ml_restantes == 70
+def test_ml_del_frasco_invalido(admin_cliente):
+    import io
+    datos = {"token": TOKEN, "nombre": "X", "marca": "M", "genero": "Hombre", "familia": "F", "familia_tag": "T",
+             "precio5": "25000", "precio10": "45000", "precio100": "450000", "ml_frasco": "5",
+             "imagen": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"0" * 64), "f.png")}
+    r = admin_cliente.post("/admin/perfume/nuevo", data=datos, content_type="multipart/form-data")
+    assert r.status_code == 200 and "entre 21 y 1000" in r.get_data(as_text=True)
 
 
-def test_descuento_de_stock_usa_primero_la_compra_mas_vieja(admin_cliente, perfume):
-    vieja = comprar(perfume, ml=10, costo=10000, fecha=date(2026, 1, 1))     # $1.000 por ML
-    nueva = comprar(perfume, ml=100, costo=300000, fecha=date(2026, 6, 1))   # $3.000 por ML
-    p = vender(admin_cliente, perfume, presentacion="personalizada", ml_personalizado="15", subtotal="60000")
-    db.session.refresh(vieja)
-    db.session.refresh(nueva)
-    assert (vieja.ml_restantes, nueva.ml_restantes) == (0, 95)
-    assert p.detalle.costo == 10000 + 5 * 3000 and len(p.detalle.lotes) == 2
+def test_tienda_muestra_frasco_de_75ml(app, cliente):
+    p = Perfume(nombre="Le Beau", marca="JPG", genero="Hombre", familia="F", familia_tag="T", imagen="x.jpg")
+    p.tamanos = [Tamano(ml=5, precio=25000), Tamano(ml=10, precio=45000), Tamano(ml=75, precio=450000)]
+    db.session.add(p)
+    db.session.commit()
+    fila = [x for x in cliente.get("/api/perfumes").get_json() if x["name"] == "Le Beau"][0]
+    assert fila["full100"] == 450000 and fila["fullMl"] == 75
 
 
-def test_stock_insuficiente_permite_la_venta_con_aviso(admin_cliente, perfume):
-    compra = comprar(perfume, ml=3, costo=6000)
-    r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, presentacion="5", subtotal="25000"))
-    assert "msg=sinstock" in r.headers["Location"]
-    p = Pedido.query.one()
-    db.session.refresh(compra)
-    assert compra.ml_restantes == 0 and p.detalle.ml_sin_stock == 2 and p.detalle.costo == 6000
-    assert "sin inventario cargado" in admin_cliente.get("/admin/ventas/" + str(p.id)).get_data(as_text=True) or "no tenían inventario" in admin_cliente.get("/admin/ventas/" + str(p.id)).get_data(as_text=True)
+def test_venta_de_frasco_completo_usa_los_ml_del_perfume(admin_cliente):
+    p = Perfume(nombre="Le Beau", marca="JPG", genero="Hombre", familia="F", familia_tag="T", imagen="x.jpg")
+    p.tamanos = [Tamano(ml=5, precio=25000), Tamano(ml=10, precio=45000), Tamano(ml=75, precio=450000)]
+    db.session.add(p)
+    db.session.commit()
+    pedido = vender(admin_cliente, p, presentacion="frasco", subtotal="450000")
+    linea = pedido.detalles[0]
+    assert linea.ml == 75 and linea.precio == 450000
+    assert linea.ml_total == 75
 
 
-def test_venta_sin_inventario_cargado_queda_sin_costo(admin_cliente, perfume):
-    r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
-    assert "msg=sinstock" in r.headers["Location"]
-    p = Pedido.query.one()
-    assert p.detalle.costo == 0 and p.detalle.ml_sin_stock == 5
-
-
-def test_eliminar_venta_devuelve_el_stock(admin_cliente, perfume):
-    compra = comprar(perfume, ml=100, costo=100000)
-    p = vender(admin_cliente, perfume, presentacion="10", subtotal="45000")
-    db.session.refresh(compra)
-    assert compra.ml_restantes == 90
-    admin_cliente.post(f"/admin/ventas/{p.id}/eliminar", data={"token": TOKEN})
-    db.session.refresh(compra)
-    assert compra.ml_restantes == 100 and Pedido.query.count() == 0 and VentaLote.query.count() == 0
-
-
-def test_venta_que_falla_no_deja_stock_descontado(admin_cliente, perfume):
-    compra = comprar(perfume, ml=100, costo=100000)
-    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, subtotal="0"))
-    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, abono="999999"))
-    db.session.refresh(compra)
-    assert compra.ml_restantes == 100
-
-
-def test_registrar_compra_suma_inventario(admin_cliente, perfume):
-    r = admin_cliente.post("/admin/inventario/compra/nueva", data={"token": TOKEN, "perfume_id": str(perfume.id), "frascos": "3",
-                           "ml_frasco": "100", "costo": "420000", "fecha": date.today().isoformat(), "nota": "Lote 1"})
-    assert "msg=guardada" in r.headers["Location"]
-    c = Compra.query.one()
-    assert (c.ml_comprados, c.ml_restantes, c.costo_total) == (300, 300, 420000)
-    pagina = admin_cliente.get("/admin/inventario/").get_data(as_text=True)
-    assert "300 ML" in pagina and "$420.000" in pagina
-
-
-def test_compra_valida_los_datos(admin_cliente, perfume):
-    base = {"token": TOKEN, "perfume_id": str(perfume.id), "frascos": "1", "ml_frasco": "100", "costo": "1000", "fecha": date.today().isoformat()}
-    for cambio, texto in [({"perfume_id": ""}, "Elige el perfume"), ({"frascos": "0"}, "frascos"), ({"ml_frasco": "x"}, "ML de cada frasco"),
-                          ({"costo": "0"}, "costo total"), ({"fecha": "2999-01-01"}, "futura"), ({"fecha": "abc"}, "fecha válida")]:
-        datos = dict(base, **cambio)
-        assert texto in admin_cliente.post("/admin/inventario/compra/nueva", data=datos).get_data(as_text=True), texto
-    assert Compra.query.count() == 0
-
-
-def test_no_se_elimina_una_compra_con_ventas_descontadas(admin_cliente, perfume):
-    compra = comprar(perfume, ml=100, costo=100000)
-    vender(admin_cliente, perfume)
-    r = admin_cliente.post(f"/admin/inventario/compra/{compra.id}/eliminar", data={"token": TOKEN})
-    assert "msg=consumida" in r.headers["Location"] and Compra.query.count() == 1
-    libre = comprar(perfume, ml=50, costo=50000)
-    r = admin_cliente.post(f"/admin/inventario/compra/{libre.id}/eliminar", data={"token": TOKEN})
-    assert "msg=eliminada" in r.headers["Location"] and Compra.query.count() == 1
-
-
-def test_inventario_exige_admin_y_token(cliente, admin_cliente, perfume):
-    assert cliente.get("/admin/inventario/").status_code in (302, 403)
-    assert "msg=error" in admin_cliente.post("/admin/inventario/compra/nueva", data={"perfume_id": str(perfume.id)}).headers["Location"]
-
-
-def test_perfume_con_compras_no_se_puede_eliminar(admin_cliente, perfume):
-    comprar(perfume)
-    r = admin_cliente.post(f"/admin/perfume/{perfume.id}/eliminar", data={"token": TOKEN})
-    assert "conpedidos" in r.headers["Location"] and Perfume.query.count() >= 1
+def test_frasco_en_perfume_sin_frasco_da_error(admin_cliente, perfume):
+    for t in list(perfume.tamanos):
+        if t.ml > 20:
+            db.session.delete(t)
+    db.session.commit()
+    r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, presentacion="frasco", subtotal="1000"))
+    assert r.status_code == 200

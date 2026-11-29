@@ -12,7 +12,7 @@ def venta(perfume, **cambios):
 
 def test_registrar_venta_con_deuda(admin_cliente, perfume):
     r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
-    assert "msg=sinstock" in r.headers["Location"]  # el perfume de la prueba no tiene inventario cargado
+    assert "msg=registrada" in r.headers["Location"]
     p = Pedido.query.one()
     assert (p.total, p.abonado, p.debe) == (50000, 20000, 30000)
     assert p.detalle.ml == 5 and p.detalle.cantidad == 2 and p.detalle.precio == 25000

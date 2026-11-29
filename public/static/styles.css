@@ -1387,3 +1387,13 @@ input[type="date"]{ color-scheme: dark; }
 .ver-clave{ position:absolute; right:.4rem; top:50%; transform:translateY(-50%); background:none; border:0; color:var(--cream); cursor:pointer; opacity:.6; display:flex; align-items:center; padding:.3rem; transition:opacity .2s, color .2s; }
 .ver-clave:hover, .ver-clave:focus-visible{ opacity:1; color:var(--accent); outline:none; }
 .recordar{ display:flex; align-items:center; gap:.5rem; margin-top:1rem; font-size:.85rem; cursor:pointer; }
+
+/* Mes a mes en el dashboard */
+.comp-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+.comp{ background: var(--surface); border:1px solid var(--line); border-radius: var(--radius); padding: 1.4rem 1.5rem; }
+.comp-valor{ font-family: var(--font-display); font-size:2rem; line-height:1.05; margin:.7rem 0; color: var(--cream); overflow-wrap:anywhere; }
+.comp-nota{ font-size:.74rem; color: var(--muted); line-height:1.7; }
+.comp-chip{ display:inline-block; padding:.05rem .5rem; border:1px solid currentColor; font-size:.68rem; letter-spacing:.06em; margin-right:.35rem; }
+.comp-chip.bueno{ color: var(--whatsapp); }
+.comp-chip.malo{ color: var(--danger); }
+@media (max-width:860px){ .comp-grid{ grid-template-columns:1fr; } }

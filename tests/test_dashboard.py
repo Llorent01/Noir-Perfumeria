@@ -1,0 +1,35 @@
+
+
+def test_resumen_mensual_agrupa_por_mes(app, admin_cliente, perfume):
+    from conftest import crear_venta
+    from app import finanzas
+    crear_venta(perfume, total=100000, abonos=(60000,))
+    filas = finanzas.resumen_mensual(12)
+    assert len(filas) == 12
+    ahora = filas[0]
+    assert (ahora["vendido"], ahora["cobrado"], ahora["gastos"], ahora["resultado"], ahora["ventas"]) == (100000, 60000, 0, 60000, 1)
+    assert all(m["vendido"] == 0 for m in filas[1:])
+
+
+def test_comparativo_y_cambio():
+    from app import finanzas
+    assert finanzas.cambio(150, 100) == 50
+    assert finanzas.cambio(50, 100) == -50
+    assert finanzas.cambio(10, 0) is None
+    filas = [{"vendido": 200, "cobrado": 100, "gastos": 80}, {"vendido": 100, "cobrado": 100, "gastos": 40}]
+    comp = {c["titulo"]: c for c in finanzas.comparativo(filas)}
+    assert comp["Vendido"]["cambio"] == 100 and comp["Vendido"]["bueno"] is True
+    assert comp["Gastos"]["cambio"] == 100 and comp["Gastos"]["bueno"] is False
+
+
+def test_dashboard_muestra_mes_a_mes_y_csv(admin_cliente, perfume):
+    from conftest import crear_venta
+    crear_venta(perfume, total=100000, abonos=(60000,))
+    html = admin_cliente.get("/admin/").get_data(as_text=True)
+    assert "Mes a mes" in html and "$100.000" in html
+    r = admin_cliente.get("/admin/mensual.csv")
+    assert r.status_code == 200 and "Cobrado" in r.get_data(as_text=True)
+
+
+def test_mensual_csv_exige_admin(cliente_normal):
+    assert cliente_normal.get("/admin/mensual.csv").status_code in (302, 403)

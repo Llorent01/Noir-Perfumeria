@@ -9,16 +9,28 @@
 CREATE DATABASE IF NOT EXISTS `noir` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE `noir`;
 
+CREATE TABLE IF NOT EXISTS `socio` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(100) NOT NULL,
+  `capital` int(11) NOT NULL,
+  `porcentaje` tinyint(4) NOT NULL DEFAULT 50,
+  `creado` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE IF NOT EXISTS `usuarios` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) NOT NULL,
   `correo` varchar(120) NOT NULL,
   `contrasena` varchar(255) NOT NULL,
-  `rol` enum('cliente','admin') NOT NULL DEFAULT 'cliente',
+  `rol` enum('cliente','admin','socio') NOT NULL DEFAULT 'cliente',
   `estado` tinyint(4) NOT NULL DEFAULT 1,
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
+  `socio_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `correo` (`correo`)
+  UNIQUE KEY `correo` (`correo`),
+  KEY `socio_id` (`socio_id`),
+  CONSTRAINT `usuarios_ibfk_1` FOREIGN KEY (`socio_id`) REFERENCES `socio` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `perfumes` (
@@ -35,7 +47,10 @@ CREATE TABLE IF NOT EXISTS `perfumes` (
   `disponible` tinyint(4) NOT NULL DEFAULT 1,
   `imagen_tipo` varchar(10) DEFAULT NULL,
   `imagen_datos` mediumblob DEFAULT NULL,
-  PRIMARY KEY (`id`)
+  `socio_id` int(11) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `socio_id` (`socio_id`),
+  CONSTRAINT `perfumes_ibfk_1` FOREIGN KEY (`socio_id`) REFERENCES `socio` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `tamanos` (
@@ -131,4 +146,18 @@ CREATE TABLE IF NOT EXISTS `gastos` (
   KEY `fecha` (`fecha`),
   KEY `usuario_id` (`usuario_id`),
   CONSTRAINT `gastos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `resenas` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `usuario_id` int(11) NOT NULL,
+  `perfume_id` int(11) DEFAULT NULL,
+  `estrellas` tinyint(4) NOT NULL,
+  `comentario` varchar(500) NOT NULL,
+  `fecha` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `usuario_id` (`usuario_id`),
+  KEY `perfume_id` (`perfume_id`),
+  CONSTRAINT `resenas_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `resenas_ibfk_2` FOREIGN KEY (`perfume_id`) REFERENCES `perfumes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

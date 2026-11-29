@@ -201,3 +201,68 @@ def grafico_mensual(cantidad=6):
 
     return {"ancho": ancho, "alto": alto, "izq": izq, "der": ancho - der, "base": arriba + area_h,
             "barras": barras, "ejes": ejes, "tiene_datos": tope > 1 or any(ingresos.values()) or any(gastos.values())}
+
+
+def lista_de_meses(cantidad):
+    # Los últimos meses, del más reciente al más antiguo, como (año, mes)
+    hoy = date.today()
+    meses = []
+    anio, mes = hoy.year, hoy.month
+    for _ in range(cantidad):
+        meses.append((anio, mes))
+        mes -= 1
+        if mes == 0:
+            mes, anio = 12, anio - 1
+    return meses
+
+
+def resumen_mensual(cantidad=12):
+    """Vendido, cobrado y gastos de cada mes. Resultado = cobrado - gastos (dinero real del mes)."""
+    meses = lista_de_meses(cantidad)
+    vacio = lambda: {"vendido": 0, "cobrado": 0, "gastos": 0, "ventas": 0}
+    datos = {m: vacio() for m in meses}
+    primero = datetime(meses[-1][0], meses[-1][1], 1)
+
+    for pedido in Pedido.query.filter(Pedido.fecha >= primero).all():
+        clave = (pedido.fecha.year, pedido.fecha.month)
+        if clave in datos:
+            datos[clave]["vendido"] += pedido.total
+            datos[clave]["ventas"] += 1
+    for abono in Abono.query.filter(Abono.fecha >= primero).all():
+        clave = (abono.fecha.year, abono.fecha.month)
+        if clave in datos:
+            datos[clave]["cobrado"] += abono.monto
+    for gasto in Gasto.query.filter(Gasto.fecha >= primero.date()).all():
+        clave = (gasto.fecha.year, gasto.fecha.month)
+        if clave in datos:
+            datos[clave]["gastos"] += gasto.monto
+
+    filas = []
+    for clave in meses:
+        d = datos[clave]
+        filas.append({"mes": MESES[clave[1] - 1] + " " + str(clave[0]), "vendido": d["vendido"],
+                      "cobrado": d["cobrado"], "gastos": d["gastos"], "ventas": d["ventas"],
+                      "resultado": d["cobrado"] - d["gastos"]})
+    return filas
+
+
+def cambio(actual, anterior):
+    """Porcentaje de cambio entre dos meses. None si el mes anterior fue 0 (no se puede comparar)."""
+    if anterior == 0:
+        return None
+    return round((actual - anterior) * 100 / anterior)
+
+
+def comparativo(filas):
+    """Este mes frente al mes anterior, a partir de resumen_mensual()."""
+    if len(filas) < 2:
+        return []
+    ahora, antes = filas[0], filas[1]
+    # En gastos, subir es malo: por eso cada fila dice si "subir es bueno"
+    items = [("Vendido", "vendido", True), ("Cobrado", "cobrado", True), ("Gastos", "gastos", False)]
+    resultado = []
+    for titulo, campo, subir_es_bueno in items:
+        c = cambio(ahora[campo], antes[campo])
+        resultado.append({"titulo": titulo, "actual": ahora[campo], "anterior": antes[campo],
+                          "cambio": c, "bueno": (c is None) or ((c >= 0) == subir_es_bueno)})
+    return resultado

@@ -79,3 +79,19 @@ def test_panel_admin_pide_login(app, cliente):
     for ruta in ["/admin/", "/admin/ventas/", "/admin/gastos/", "/admin/reportes/exportar.csv"]:
         r = cliente.get(ruta)
         assert r.status_code == 302 and "/login" in r.headers["Location"], ruta
+
+
+def test_login_con_mantener_sesion_crea_cookie(app, cliente, admin):
+    r = cliente.post("/login", data={"correo": "admin@noir.co", "contrasena": CLAVE, "token": TOKEN, "recordar": "1"})
+    cookies = " ".join(r.headers.getlist("Set-Cookie"))
+    assert "remember_token" in cookies
+
+
+def test_login_sin_mantener_sesion_no_crea_cookie(app, cliente, admin):
+    r = iniciar_sesion(cliente, "admin@noir.co")
+    cookies = " ".join(r.headers.getlist("Set-Cookie"))
+    assert "remember_token" not in cookies
+
+
+def test_login_muestra_casilla_mantener_sesion(cliente):
+    assert "Mantener sesión iniciada" in cliente.get("/login").get_data(as_text=True)

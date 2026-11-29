@@ -73,3 +73,30 @@ def test_eliminar_sin_token_no_borra(admin_cliente):
     otro = crear_usuario("Otro", "otro@x.co")
     admin_cliente.post(f"/admin/usuarios/{otro.id}/eliminar", data={"token": "falso"})
     assert db.session.get(Usuario, otro.id) is not None
+
+
+def test_otro_admin_no_puede_editar_ni_eliminar_al_principal(app, admin_cliente, admin):
+    segundo = crear_usuario("Admin Dos", "dos@noir.co", rol="admin")
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s["token"] = TOKEN
+    iniciar_sesion(c, "dos@noir.co")
+    r = c.post(f"/admin/usuarios/{admin.id}/editar", data=nuevo(nombre="Hackeado", correo="admin@noir.co", rol="admin"))
+    assert "msg=otroadmin" in r.headers["Location"]
+    r = c.post(f"/admin/usuarios/{admin.id}/eliminar", data={"token": TOKEN})
+    assert "msg=otroadmin" in r.headers["Location"]
+    db.session.refresh(admin)
+    assert admin.nombre == "Admin Uno"
+
+
+def test_principal_si_puede_editar_y_eliminar_a_otro_admin(admin_cliente, admin):
+    segundo = crear_usuario("Admin Dos", "dos@noir.co", rol="admin")
+    r = admin_cliente.post(f"/admin/usuarios/{segundo.id}/editar",
+                           data=nuevo(nombre="Dos Nuevo", correo="dos@noir.co", rol="cliente", contrasena=""))
+    assert "msg=guardado" in r.headers["Location"]
+    db.session.refresh(segundo)
+    assert segundo.nombre == "Dos Nuevo" and segundo.rol == "cliente"
+    tercero = crear_usuario("Admin Tres", "tres@noir.co", rol="admin")
+    r = admin_cliente.post(f"/admin/usuarios/{tercero.id}/eliminar", data={"token": TOKEN})
+    assert "msg=eliminado" in r.headers["Location"]
+    assert db.session.get(Usuario, tercero.id) is None
