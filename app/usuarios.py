@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from app.seguridad import token_csrf, token_valido
 from app.auth import admin_requerido, hash_clave
 from app.database import db
-from app.models import Usuario
+from app.models import Usuario, Socio
 
 usuarios = Blueprint("usuarios", __name__, url_prefix="/admin/usuarios")
 
@@ -37,6 +37,7 @@ def lista():
         "total": len(todos),
         "admins": len([u for u in todos if u.rol == "admin"]),
         "clientes": len([u for u in todos if u.rol == "cliente"]),
+        "socios": len([u for u in todos if u.rol == "socio"]),
         "inactivos": len([u for u in todos if u.estado == 0])
     }
 
@@ -70,9 +71,10 @@ def formulario(id):
     if usuario is not None and not puede_tocar(usuario):
         return redirect(url_for("usuarios.lista", msg="otroadmin"))
 
-    d = {"nombre": "", "correo": "", "rol": "cliente", "estado": 1}
+    d = {"nombre": "", "correo": "", "rol": "cliente", "estado": 1, "socio_id": ""}
     if usuario:
-        d = {"nombre": usuario.nombre, "correo": usuario.correo, "rol": usuario.rol, "estado": usuario.estado}
+        d = {"nombre": usuario.nombre, "correo": usuario.correo, "rol": usuario.rol, "estado": usuario.estado,
+             "socio_id": usuario.socio_id or ""}
 
     error = ""
 
@@ -84,6 +86,7 @@ def formulario(id):
         d["correo"] = request.form.get("correo", "").strip().lower()
         d["rol"] = request.form.get("rol", "")
         d["estado"] = 1 if request.form.get("estado") else 0
+        d["socio_id"] = request.form.get("socio_id", "")
         clave = request.form.get("contrasena", "")
 
         # Un administrador no puede quitarse su rol ni desactivarse
@@ -97,8 +100,10 @@ def formulario(id):
             error = "Completa nombre y correo."
         elif "@" not in d["correo"] or "." not in d["correo"]:
             error = "El correo no es válido."
-        elif d["rol"] not in ["cliente", "admin"]:
+        elif d["rol"] not in ["cliente", "admin", "socio"]:
             error = "Elige un rol válido."
+        elif d["rol"] == "socio" and not (str(d["socio_id"]).isdigit() and db.session.get(Socio, int(d["socio_id"]))):
+            error = "Elige a qué socio pertenece esta cuenta."
         elif repetido and (usuario is None or repetido.id != usuario.id):
             error = "Ya existe una cuenta con ese correo."
         elif usuario is None and len(clave) < 6:
@@ -115,6 +120,7 @@ def formulario(id):
                 usuario.correo = d["correo"]
                 usuario.rol = d["rol"]
                 usuario.estado = d["estado"]
+                usuario.socio_id = int(d["socio_id"]) if d["rol"] == "socio" else None
                 if clave != "":
                     usuario.contrasena = hash_clave(clave)
                 db.session.commit()
@@ -124,7 +130,7 @@ def formulario(id):
                 error = "No se pudo guardar el usuario. Revisa los datos e intenta de nuevo."
 
     return render_template("admin_usuario_form.html", d=d, id=id, error=error,
-                           es_propio=es_propio, token=token_csrf())
+                           es_propio=es_propio, socios=Socio.query.order_by(Socio.nombre).all(), token=token_csrf())
 
 
 @usuarios.route("/<int:id>/eliminar", methods=["POST"])

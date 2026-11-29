@@ -60,7 +60,7 @@
                 <div class="adm-product-name">
                   {{ p.nombre }}
                   {% if p.mas_vendido == 1 %}<span class="adm-tag">Más vendido</span>{% endif %}
-                  {% if p.es_socio == 1 %}<span class="adm-tag">Socio</span>{% endif %}
+                  {% if p.socio_id %}<span class="adm-tag">{{ p.socio.nombre }}</span>{% endif %}
                 </div>
                 <div class="adm-product-meta">{{ p.marca }} · {{ p.familia_tag }}</div>
               </div>

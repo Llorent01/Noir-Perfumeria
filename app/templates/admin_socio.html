@@ -1,22 +1,20 @@
 {% extends "admin_base.html" %}
-{% block titulo %}Socio — Noir{% endblock %}
+{% block titulo %}{{ socio.nombre }} — Noir{% endblock %}
 {% block contenido %}
 
   <div class="adm-head">
     <div>
       <span class="eyebrow">Inversión</span>
-      <h1>Socio inversionista</h1>
+      <h1>{{ socio.nombre }}</h1>
       <p>Primero se recupera el capital del socio con lo cobrado de sus perfumes. Lo que sobra se reparte entre el socio y Noir.</p>
     </div>
+    {% if not solo_ver %}<a href="{{ url_for('socio.inicio') }}" class="adm-btn-edit">← Todos los socios</a>{% endif %}
     <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
     </svg>
   </div>
 
-  {% if mensaje %}<div class="adm-msg {{ tipo }}">{{ mensaje }}</div>{% endif %}
-
-  {% if r %}
-  <div class="adm-stats tres">
+    <div class="adm-stats tres">
     <div class="adm-stat"><div class="adm-stat-label">Capital invertido</div><div class="adm-stat-value">{{ socio.capital|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Cobrado de sus perfumes</div><div class="adm-stat-value">{{ r.cobrado|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Capital recuperado</div><div class="adm-stat-value">{{ r.avance }}%</div></div>
@@ -53,17 +51,17 @@
     {% if perfumes %}
       <p class="adm-hint">Perfumes del socio: {% for p in perfumes %}{{ p.marca }} {{ p.nombre }}{{ ", " if not loop.last }}{% endfor %}</p>
     {% else %}
-      <p class="adm-hint">Aún no marcas ningún perfume como del socio. Hazlo al editar el perfume, con la opción "Es del socio".</p>
+      <p class="adm-hint">Aún no hay perfumes de este socio. Se asignan al editar el perfume, en "¿De qué socio es?".</p>
     {% endif %}
     {% if r.pedidos %}
     <div class="adm-table-wrap">
       <table class="adm-table">
-        <thead><tr><th>Fecha</th><th>Cliente</th><th>Perfume</th><th>Total</th><th>Cobrado</th></tr></thead>
+        <thead><tr><th>Fecha</th>{% if not solo_ver %}<th>Cliente</th>{% endif %}<th>Perfume</th><th>Total</th><th>Cobrado</th></tr></thead>
         <tbody>
           {% for p in r.pedidos %}
           <tr>
             <td>{{ p.fecha|fecha }}</td>
-            <td>{{ p.cliente_nombre }}</td>
+            {% if not solo_ver %}<td>{{ p.cliente_nombre }}</td>{% endif %}
             <td>{{ p.detalle.nombre }} · {{ p.detalle.ml }} ML × {{ p.detalle.cantidad }}</td>
             <td class="num">{{ p.total|pesos }}</td>
             <td class="num">{{ p.abonado|pesos }}</td>
@@ -74,31 +72,5 @@
     </div>
     {% endif %}
   </section>
-  {% endif %}
-
-  <form method="post" class="form-validar" action="{{ url_for('socio.guardar') }}">
-    <input type="hidden" name="token" value="{{ token }}">
-    <section class="adm-card">
-      <h2>{{ "Datos del socio" if socio else "Registrar al socio" }}</h2>
-      <div class="adm-fields">
-        <div class="field full">
-          <label for="nombre">Nombre del socio</label>
-          <input type="text" id="nombre" name="nombre" maxlength="100" value="{{ d.nombre }}" required>
-        </div>
-        <div class="field">
-          <label for="capital">Capital invertido</label>
-          <div class="adm-money"><span>$</span><input type="number" id="capital" name="capital" min="1" step="1" value="{{ d.capital }}" required></div>
-        </div>
-        <div class="field">
-          <label>Reparto de la ganancia</label>
-          <p class="adm-hint">50% para el socio y 50% para Noir. Es fijo y no se puede cambiar.</p>
-        </div>
-      </div>
-    </section>
-    {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
-    <div class="adm-form-actions">
-      <button type="submit" class="btn btn-primary">Guardar</button>
-    </div>
-  </form>
 
 {% endblock %}

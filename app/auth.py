@@ -28,6 +28,17 @@ def admin_requerido(funcion):
     return revisar
 
 
+def admin_o_socio(funcion):
+    # El socio puede ver su pantalla, pero no cambiar nada
+    @wraps(funcion)
+    @login_required
+    def revisar(*args, **kwargs):
+        if current_user.rol not in ("admin", "socio"):
+            abort(403)
+        return funcion(*args, **kwargs)
+    return revisar
+
+
 def clave_correcta(clave, hash_guardado):
     # Los hashes de PHP empiezan con $2y$, bcrypt los entiende igual
     try:

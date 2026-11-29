@@ -48,7 +48,7 @@
         <tr>
           <td>{{ u.nombre }}{% if u.id == current_user.id %} <span class="adm-tag">Tú</span>{% endif %}{% if u.id == principal %} <span class="adm-tag">Principal</span>{% endif %}</td>
           <td>{{ u.correo }}</td>
-          <td>{{ "Administrador" if u.rol == "admin" else "Cliente" }}</td>
+          <td>{{ {"admin": "Administrador", "socio": "Socio"}.get(u.rol, "Cliente") }}</td>
           <td>
             {% if u.estado == 1 %}<span class="adm-pill ok">Activo</span>{% else %}<span class="adm-pill out">Inactivo</span>{% endif %}
           </td>

@@ -1,0 +1,37 @@
+{% extends "admin_base.html" %}
+{% block titulo %}{{ "Editar socio" if id > 0 else "Nuevo socio" }} — Noir{% endblock %}
+{% block contenido %}
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Inversión</span>
+      <h1>{{ "Editar socio" if id > 0 else "Nuevo socio" }}</h1>
+    </div>
+  </div>
+
+  <form method="post" class="form-validar" action="">
+    <input type="hidden" name="token" value="{{ token }}">
+    <section class="adm-card">
+      <div class="adm-fields">
+        <div class="field full">
+          <label for="nombre">Nombre del socio</label>
+          <input type="text" id="nombre" name="nombre" maxlength="100" value="{{ d.nombre }}" required>
+        </div>
+        <div class="field">
+          <label for="capital">Capital invertido</label>
+          <div class="adm-money"><span>$</span><input type="number" id="capital" name="capital" min="1" step="1" value="{{ d.capital }}" required></div>
+        </div>
+        <div class="field">
+          <label>Reparto de la ganancia</label>
+          <p class="adm-hint">50% para el socio y 50% para Noir. Es fijo y no se puede cambiar.</p>
+        </div>
+      </div>
+    </section>
+    {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+    <div class="adm-form-actions">
+      <button type="submit" class="btn btn-primary">Guardar</button>
+      <a href="{{ url_for('socio.inicio') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+
+{% endblock %}

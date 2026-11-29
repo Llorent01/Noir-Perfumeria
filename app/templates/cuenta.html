@@ -2,10 +2,13 @@
 {% block titulo %}Mi cuenta — Noir{% endblock %}
 {% block contenido %}
   <h1 class="section-title">Hola, {{ current_user.nombre }}</h1>
-  <span class="auth-role-badge">{{ "Administrador" if current_user.rol == "admin" else "Cliente" }}</span>
+  <span class="auth-role-badge">{{ {"admin": "Administrador", "socio": "Socio"}.get(current_user.rol, "Cliente") }}</span>
 
   {% if current_user.rol == "admin" %}
     <a href="{{ url_for('dashboard.inicio') }}" class="btn btn-primary btn-block" style="margin-top:2rem;">Panel de administración</a>
+  {% endif %}
+  {% if current_user.rol == "socio" %}
+    <a href="{{ url_for('socio.inicio') }}" class="btn btn-primary btn-block" style="margin-top:2rem;">Ver mis ganancias</a>
   {% endif %}
 
   <a href="/" class="btn btn-outline btn-block" style="margin-top:.8rem;">Volver a la tienda</a>

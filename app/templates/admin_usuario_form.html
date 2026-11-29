@@ -30,7 +30,17 @@
           <label for="rol">Rol</label>
           <select id="rol" name="rol" {% if es_propio %}disabled{% endif %}>
             <option value="cliente" {% if d.rol == "cliente" %}selected{% endif %}>Cliente</option>
+            <option value="socio" {% if d.rol == "socio" %}selected{% endif %}>Socio (solo ver)</option>
             <option value="admin" {% if d.rol == "admin" %}selected{% endif %}>Administrador</option>
+          </select>
+        </div>
+        <div class="field" id="campoSocio" {% if d.rol != "socio" %}style="display:none;"{% endif %}>
+          <label for="socio_id">Socio al que pertenece</label>
+          <select id="socio_id" name="socio_id">
+            <option value="">Elige un socio</option>
+            {% for s in socios %}
+            <option value="{{ s.id }}" {% if d.socio_id|string == s.id|string %}selected{% endif %}>{{ s.nombre }}</option>
+            {% endfor %}
           </select>
         </div>
         <div class="field">
@@ -63,5 +73,13 @@
       <button type="submit" class="btn btn-primary">Guardar usuario</button>
     </div>
   </form>
+
+  <script>
+    var rol = document.getElementById("rol");
+    var campoSocio = document.getElementById("campoSocio");
+    rol.addEventListener("change", function () {
+      campoSocio.style.display = rol.value === "socio" ? "" : "none";
+    });
+  </script>
 
 {% endblock %}

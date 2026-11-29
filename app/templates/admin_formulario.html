@@ -130,13 +130,16 @@
             </span>
             <input type="checkbox" class="adm-switch" name="mas_vendido" value="1" {% if d.mas_vendido == 1 %}checked{% endif %}>
           </label>
-          <label class="adm-switch-row">
-            <span class="adm-switch-text">
-              <strong>Es del socio</strong>
-              <span>Se compró con el dinero del socio. Sus ventas cuentan en la pantalla Socio.</span>
-            </span>
-            <input type="checkbox" class="adm-switch" name="es_socio" value="1" {% if d.es_socio == 1 %}checked{% endif %}>
-          </label>
+          <div class="field" style="margin-top:1rem;">
+            <label for="socio_id">¿De qué socio es?</label>
+            <select id="socio_id" name="socio_id">
+              <option value="">De Noir (sin socio)</option>
+              {% for s in socios %}
+              <option value="{{ s.id }}" {% if d.socio_id|string == s.id|string %}selected{% endif %}>{{ s.nombre }}</option>
+              {% endfor %}
+            </select>
+            <p class="adm-hint">Si lo compró un socio con su dinero, elígelo. Sus ventas cuentan en la pantalla Socios.</p>
+          </div>
         </section>
       </div>
 

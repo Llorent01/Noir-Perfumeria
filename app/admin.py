@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import admin_requerido
 from app.seguridad import token_csrf, token_valido
 from app.database import db
-from app.models import Perfume, Tamano
+from app.models import Perfume, Tamano, Socio
 
 admin = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -87,13 +87,13 @@ def formulario(id=0):
 
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
-         "es_socio": 0, "ml_frasco": "100"}
+         "socio_id": "", "ml_frasco": "100"}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
     if perfume:
         for campo in ["nombre", "marca", "genero", "familia", "familia_tag", "notas",
-                      "descripcion", "imagen", "mas_vendido", "disponible", "es_socio"]:
+                      "descripcion", "imagen", "mas_vendido", "disponible", "socio_id"]:
             d[campo] = getattr(perfume, campo) or ""
         for t in perfume.tamanos:
             if t.ml > 20:
@@ -113,7 +113,7 @@ def formulario(id=0):
         d["genero"] = request.form.get("genero", "")
         d["mas_vendido"] = 1 if request.form.get("mas_vendido") else 0
         d["disponible"] = 1 if request.form.get("disponible") else 0
-        d["es_socio"] = 1 if request.form.get("es_socio") else 0
+        d["socio_id"] = request.form.get("socio_id", "")
         for ml in TAMANOS:
             d["precio" + str(ml)] = request.form.get("precio" + str(ml), "").strip()
         d["ml_frasco"] = request.form.get("ml_frasco", "100").strip() or "100"
@@ -122,6 +122,8 @@ def formulario(id=0):
             error = "Completa nombre, marca, familia y tipo de fragancia."
         elif d["genero"] not in GENEROS:
             error = "Elige un género válido."
+        elif d["socio_id"] != "" and not (str(d["socio_id"]).isdigit() and db.session.get(Socio, int(d["socio_id"]))):
+            error = "Elige un socio válido."
         elif not precio_valido(str(d["precio5"])) or not precio_valido(str(d["precio10"])):
             error = "Los precios de 5 ML y 10 ML son obligatorios y deben ser números enteros."
         else:
@@ -176,7 +178,7 @@ def formulario(id=0):
                     perfume.imagen = ruta_imagen
                 perfume.mas_vendido = d["mas_vendido"]
                 perfume.disponible = d["disponible"]
-                perfume.es_socio = d["es_socio"]
+                perfume.socio_id = int(d["socio_id"]) if str(d["socio_id"]).isdigit() else None
                 frasco = int(d["ml_frasco"]) if str(d["ml_frasco"]).isdigit() else 100
                 for t in list(perfume.tamanos):
                     if t.ml > 20 and t.ml != frasco:
@@ -191,7 +193,7 @@ def formulario(id=0):
                 error = "No se pudo guardar el perfume. Revisa los datos e intenta de nuevo."
 
     etiquetas = [fila[0] for fila in db.session.query(Perfume.familia_tag).distinct().order_by(Perfume.familia_tag)]
-    return render_template("admin_formulario.html", d=d, id=id, error=error,
+    return render_template("admin_formulario.html", d=d, id=id, error=error, socios=Socio.query.order_by(Socio.nombre).all(),
                            imagen_url=perfume.url_imagen if perfume else "",
                            generos=GENEROS, etiquetas=etiquetas, token=token_csrf())
 

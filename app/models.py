@@ -11,9 +11,11 @@ class Usuario(UserMixin, db.Model):
     nombre = db.Column(db.String(100), nullable=False)
     correo = db.Column(db.String(120), unique=True, nullable=False)
     contrasena = db.Column(db.String(255), nullable=False)
-    rol = db.Column(db.Enum("cliente", "admin"), nullable=False, default="cliente")
+    rol = db.Column(db.Enum("cliente", "admin", "socio"), nullable=False, default="cliente")
     estado = db.Column(db.SmallInteger, nullable=False, default=1)
     fecha_registro = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    # Solo para las cuentas con rol socio: a cuál socio pertenece
+    socio_id = db.Column(db.Integer, db.ForeignKey("socio.id", ondelete="SET NULL"))
 
 
 class Perfume(db.Model):
@@ -33,10 +35,11 @@ class Perfume(db.Model):
     # Las fotos subidas desde el panel se guardan aquí, dentro de la base de datos
     imagen_tipo = db.Column(db.String(10))
     imagen_datos = db.deferred(db.Column(db.LargeBinary(16777215)))
-    # 1 = perfume comprado con el dinero del socio inversionista
-    es_socio = db.Column(db.SmallInteger, nullable=False, default=0)
+    # Socio que puso el dinero para este perfume (vacío = es de Noir)
+    socio_id = db.Column(db.Integer, db.ForeignKey("socio.id", ondelete="SET NULL"))
 
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
+    socio = db.relationship("Socio")
 
     @property
     def frasco(self):
