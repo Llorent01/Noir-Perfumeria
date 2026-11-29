@@ -6,7 +6,7 @@
     <div>
       <span class="eyebrow">Catálogo</span>
       <h1>Perfumes</h1>
-      <p>Administra las fragancias de Noir: sus precios por presentación, su disponibilidad y cuáles aparecen en los más vendidos.</p>
+      <p>Administra las fragancias de Noir: sus precios por presentación, su disponibilidad y cuáles aparecen en los más vendidos (la página elige sola los 6 que más se vendieron en los últimos 30 días).</p>
     </div>
     <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="60"/>
@@ -59,7 +59,7 @@
               <div>
                 <div class="adm-product-name">
                   {{ p.nombre }}
-                  {% if p.mas_vendido == 1 %}<span class="adm-tag">Más vendido</span>{% endif %}
+                  {% if p.id in destacados %}<span class="adm-tag">Más vendido</span>{% endif %}
                   {% if p.socio_id %}<span class="adm-tag">{{ p.socio.nombre }}</span>{% endif %}
                 </div>
                 <div class="adm-product-meta">{{ p.marca }} · {{ p.familia_tag }}</div>

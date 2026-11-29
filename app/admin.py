@@ -6,6 +6,7 @@ from app.auth import admin_requerido
 from app.seguridad import token_csrf, token_valido
 from app.database import db
 from app.models import Perfume, Tamano, Socio
+from app.finanzas import ids_mas_vendidos
 
 admin = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -56,11 +57,12 @@ def panel():
     ).order_by(Perfume.id.desc()).all()
 
     todos = Perfume.query.all()
+    destacados = ids_mas_vendidos()
     datos = {
         "total": len(todos),
         "disponibles": len([p for p in todos if p.disponible == 1]),
         "agotados": len([p for p in todos if p.disponible == 0]),
-        "vendidos": len([p for p in todos if p.mas_vendido == 1])
+        "vendidos": len(destacados)
     }
 
     mensajes = {
@@ -72,7 +74,7 @@ def panel():
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
 
     return render_template("admin_lista.html", perfumes=perfumes, buscar=buscar,
-                           datos=datos, mensaje=mensaje, tipo=tipo, token=token_csrf())
+                           datos=datos, mensaje=mensaje, tipo=tipo, destacados=destacados, token=token_csrf())
 
 
 @admin.route("/perfume/nuevo", methods=["GET", "POST"], defaults={"id": 0})

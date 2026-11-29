@@ -10,7 +10,7 @@
 from datetime import date, datetime, timedelta
 from sqlalchemy import func, desc
 from app.database import db
-from app.models import Pedido, Abono, Gasto
+from app.models import Pedido, Abono, Gasto, DetallePedido, Perfume
 
 CATEGORIAS_GASTO = [
     "Compra de perfumes",
@@ -266,3 +266,35 @@ def comparativo(filas):
         resultado.append({"titulo": titulo, "actual": ahora[campo], "anterior": antes[campo],
                           "cambio": c, "bueno": (c is None) or ((c >= 0) == subir_es_bueno)})
     return resultado
+
+
+# Cuántos perfumes salen en "Más vendidos" y de cuántos días atrás se cuentan las ventas
+CUPOS_MAS_VENDIDOS = 6
+DIAS_MAS_VENDIDOS = 30
+
+
+def ranking_ventas(dias=DIAS_MAS_VENDIDOS):
+    """Perfumes del catálogo ordenados por unidades vendidas en los últimos días: [(id, unidades)]."""
+    desde = datetime.now() - timedelta(days=dias)
+    filas = (db.session.query(DetallePedido.perfume_id, func.sum(DetallePedido.cantidad).label("unidades"))
+             .join(Pedido, DetallePedido.pedido_id == Pedido.id)
+             .join(Perfume, DetallePedido.perfume_id == Perfume.id)
+             .filter(Pedido.fecha >= desde, Perfume.disponible == 1)
+             .group_by(DetallePedido.perfume_id)
+             .order_by(desc("unidades"), DetallePedido.perfume_id).all())
+    return [(f[0], _entero(f[1])) for f in filas]
+
+
+def ids_mas_vendidos(limite=CUPOS_MAS_VENDIDOS, dias=DIAS_MAS_VENDIDOS):
+    """Ids de los perfumes que salen como "Más vendidos".
+
+    Primero van los que más se vendieron en los últimos días. Si todavía no hay ventas
+    suficientes para llenar los cupos, se completa con los que se marcaron a mano."""
+    elegidos = [pid for pid, _ in ranking_ventas(dias)[:limite]]
+    if len(elegidos) < limite:
+        manuales = (Perfume.query.filter_by(mas_vendido=1, disponible=1)
+                    .order_by(Perfume.id).all())
+        for p in manuales:
+            if p.id not in elegidos and len(elegidos) < limite:
+                elegidos.append(p.id)
+    return set(elegidos)

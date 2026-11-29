@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, jsonify, Response, abort, request
 from sqlalchemy import func
 from app.database import db
 from app.models import Perfume, Resena
+from app.finanzas import ids_mas_vendidos
 
 tienda = Blueprint("tienda", __name__)
 
@@ -33,6 +34,7 @@ def inicio():
 @tienda.route("/api/perfumes")
 def api_perfumes():
     lista = []
+    destacados = ids_mas_vendidos()
     for p in Perfume.query.order_by(Perfume.id).all():
         perfume = {
             "id": p.id,
@@ -44,7 +46,7 @@ def api_perfumes():
             "familyTag": p.familia_tag,
             "notes": p.notas,
             "desc": p.descripcion,
-            "bestSeller": p.mas_vendido == 1,
+            "bestSeller": p.id in destacados,
             "inStock": p.disponible == 1
         }
         for t in p.tamanos:

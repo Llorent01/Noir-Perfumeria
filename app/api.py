@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request, url_for
 from app.auth import admin_requerido
 from app.database import db
 from app.models import Perfume, Pedido
+from app.finanzas import ids_mas_vendidos
 
 api = Blueprint("api", __name__, url_prefix="/admin/api")
 
@@ -15,6 +16,7 @@ def perfumes():
     ).order_by(Perfume.id.desc()).all()
 
     resultado = []
+    destacados = ids_mas_vendidos()
     for p in lista:
         precios = {t.ml: t.precio for t in p.tamanos}
         resultado.append({
@@ -24,7 +26,7 @@ def perfumes():
             "familia_tag": p.familia_tag,
             "genero": p.genero,
             "imagen": p.url_imagen,
-            "mas_vendido": p.mas_vendido == 1,
+            "mas_vendido": p.id in destacados,
             "disponible": p.disponible == 1,
             "precio5": precios.get(5),
             "precio10": precios.get(10),
