@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from flask import Flask, jsonify, render_template
 from dotenv import load_dotenv
 
@@ -39,7 +40,10 @@ def crear_app():
         # En Vercel cada función abre sus propias conexiones: se limitan para no llenar el máximo de Aiven
         app.config["SQLALCHEMY_ENGINE_OPTIONS"].update({"pool_size": 1, "max_overflow": 2})
         app.config["SESSION_COOKIE_SECURE"] = True
+        app.config["REMEMBER_COOKIE_SECURE"] = True
     app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["REMEMBER_COOKIE_HTTPONLY"] = True
+    app.config["REMEMBER_COOKIE_DURATION"] = timedelta(days=30)
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 

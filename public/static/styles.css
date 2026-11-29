@@ -1380,3 +1380,10 @@ input[type="date"]{ color-scheme: dark; }
 .estrellas-input input:checked ~ label, .estrellas-input label:hover, .estrellas-input label:hover ~ label{ color: var(--accent); }
 .estrellas-input input:focus-visible + label{ outline: 1px solid var(--accent); }
 @media (max-width: 860px){ .resenas-grid{ grid-template-columns: 1fr; } }
+
+/* Ver contraseña y mantener sesión */
+.clave-caja{ position:relative; }
+.clave-caja input{ width:100%; padding-right:2.6rem; }
+.ver-clave{ position:absolute; right:.4rem; top:50%; transform:translateY(-50%); background:none; border:0; color:var(--cream); cursor:pointer; opacity:.6; display:flex; align-items:center; padding:.3rem; transition:opacity .2s, color .2s; }
+.ver-clave:hover, .ver-clave:focus-visible{ opacity:1; color:var(--accent); outline:none; }
+.recordar{ display:flex; align-items:center; gap:.5rem; margin-top:1rem; font-size:.85rem; cursor:pointer; }

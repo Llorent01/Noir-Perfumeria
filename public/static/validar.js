@@ -150,3 +150,27 @@ document.addEventListener("DOMContentLoaded", function () {
   var formularios = document.querySelectorAll("form.form-validar");
   formularios.forEach(activarValidacion);
 });
+
+// Botón "Ver" para mostrar u ocultar lo que se escribe en los campos de contraseña.
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll('input[type="password"]').forEach(function (campo) {
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "ver-clave";
+    var ojo = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var ojoTachado = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+    boton.innerHTML = ojo;
+    boton.setAttribute("aria-label", "Mostrar contraseña");
+    boton.addEventListener("click", function () {
+      var oculto = campo.type === "password";
+      campo.type = oculto ? "text" : "password";
+      boton.innerHTML = oculto ? ojoTachado : ojo;
+      boton.setAttribute("aria-label", oculto ? "Ocultar contraseña" : "Mostrar contraseña");
+    });
+    var caja = document.createElement("div");
+    caja.className = "clave-caja";
+    campo.parentNode.insertBefore(caja, campo);
+    caja.appendChild(campo);
+    caja.appendChild(boton);
+  });
+});

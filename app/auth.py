@@ -57,7 +57,8 @@ def login():
         else:
             usuario = Usuario.query.filter_by(correo=correo, estado=1).first()
             if usuario and clave_correcta(contrasena, usuario.contrasena):
-                login_user(usuario)
+                recordar = request.form.get("recordar") == "1"
+                login_user(usuario, remember=recordar)
                 return redirect(url_for("auth.cuenta"))
             error = "Correo o contraseña incorrectos."
 
