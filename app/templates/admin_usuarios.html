@@ -46,7 +46,7 @@
       <tbody>
         {% for u in cuentas %}
         <tr>
-          <td>{{ u.nombre }}{% if u.id == current_user.id %} <span class="adm-tag">Tú</span>{% endif %}</td>
+          <td>{{ u.nombre }}{% if u.id == current_user.id %} <span class="adm-tag">Tú</span>{% endif %}{% if u.id == principal %} <span class="adm-tag">Principal</span>{% endif %}</td>
           <td>{{ u.correo }}</td>
           <td>{{ "Administrador" if u.rol == "admin" else "Cliente" }}</td>
           <td>
@@ -55,8 +55,10 @@
           <td>{{ u.fecha_registro|fecha }}</td>
           <td>
             <div class="adm-actions">
+              {% if u.rol != "admin" or u.id == current_user.id or current_user.id == principal %}
               <a href="{{ url_for('usuarios.formulario', id=u.id) }}" class="adm-btn-edit">Editar</a>
-              {% if u.id != current_user.id %}
+              {% endif %}
+              {% if u.id != current_user.id and (u.rol != "admin" or current_user.id == principal) %}
               <form method="post" action="{{ url_for('usuarios.eliminar', id=u.id) }}" onsubmit="return confirm('¿Eliminar este usuario? Sus ventas se conservan.');">
                 <input type="hidden" name="token" value="{{ token }}">
                 <button type="submit" class="adm-btn-del">Eliminar</button>

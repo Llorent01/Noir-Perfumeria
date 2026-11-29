@@ -9,6 +9,19 @@ from app.models import Usuario
 usuarios = Blueprint("usuarios", __name__, url_prefix="/admin/usuarios")
 
 
+def id_principal():
+    # El administrador principal es la primera cuenta admin que se creó
+    primero = Usuario.query.filter_by(rol="admin").order_by(Usuario.id).first()
+    return primero.id if primero else 0
+
+
+def puede_tocar(otro):
+    # El principal toca a todos; los demás admins solo a clientes y a sí mismos
+    if otro.rol != "admin" or otro.id == current_user.id:
+        return True
+    return current_user.id == id_principal()
+
+
 @usuarios.route("/")
 @admin_requerido
 def lista():
@@ -31,12 +44,14 @@ def lista():
         "guardado": ("Usuario guardado.", "ok"),
         "eliminado": ("Usuario eliminado. Sus ventas se conservan.", "ok"),
         "propio": ("No puedes eliminar tu propia cuenta.", "error"),
+        "otroadmin": ("Solo el administrador principal puede editar o eliminar a otro administrador.", "error"),
         "error": ("No se pudo completar la acción.", "error")
     }
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
 
     return render_template("admin_usuarios.html", cuentas=cuentas, buscar=buscar,
-                           datos=datos, mensaje=mensaje, tipo=tipo, token=token_csrf())
+                           datos=datos, mensaje=mensaje, tipo=tipo, token=token_csrf(),
+                           principal=id_principal())
 
 
 @usuarios.route("/nuevo", methods=["GET", "POST"], defaults={"id": 0})
@@ -50,6 +65,10 @@ def formulario(id):
             abort(404)
 
     es_propio = usuario is not None and usuario.id == current_user.id
+
+    # Solo el administrador principal puede tocar a otro administrador
+    if usuario is not None and not puede_tocar(usuario):
+        return redirect(url_for("usuarios.lista", msg="otroadmin"))
 
     d = {"nombre": "", "correo": "", "rol": "cliente", "estado": 1}
     if usuario:
@@ -120,6 +139,9 @@ def eliminar(id):
     usuario = db.session.get(Usuario, id)
     if usuario is None:
         return redirect(url_for("usuarios.lista", msg="error"))
+
+    if not puede_tocar(usuario):
+        return redirect(url_for("usuarios.lista", msg="otroadmin"))
 
     try:
         db.session.delete(usuario)
