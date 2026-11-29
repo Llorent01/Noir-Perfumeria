@@ -1239,8 +1239,8 @@ input, select{ font-family: inherit; }
    ============================================================ */
 .inline-form{ display:inline; margin:0; }
 .adm-stats.tres{ grid-template-columns: repeat(3, 1fr); }
-.adm-bar-nav{ gap: 1.2rem; margin-left: .4rem; flex-wrap: wrap; }
-.adm-bar-nav a{ white-space: nowrap; letter-spacing: .12em; font-size: .66rem; }
+.adm-bar-nav{ gap: .95rem; margin-left: .2rem; flex-wrap: wrap; }
+.adm-bar-nav a{ white-space: nowrap; letter-spacing: .09em; font-size: .64rem; }
 .adm-bar-user{ white-space: nowrap; }
 .adm-bar-link{ font-size:.66rem; letter-spacing:.12em; text-transform:uppercase; color: var(--bone); }
 .adm-bar-link:hover{ color: var(--cream); }
@@ -1397,3 +1397,9 @@ input[type="date"]{ color-scheme: dark; }
 .comp-chip.bueno{ color: var(--whatsapp); }
 .comp-chip.malo{ color: var(--danger); }
 @media (max-width:860px){ .comp-grid{ grid-template-columns:1fr; } }
+
+/* Lotes de perfumes */
+.lote-perfumes{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:.5rem .9rem; margin-top:1rem; }
+.lote-opcion{ display:flex; align-items:center; gap:.6rem; padding:.55rem .8rem; border:1px solid var(--line); border-radius:var(--radius); font-size:.85rem; cursor:pointer; transition:border-color .2s; }
+.lote-opcion:hover{ border-color: var(--accent); }
+.lote-opcion input{ accent-color: var(--accent); }

@@ -48,16 +48,20 @@
         <tr>
           <td>{{ g.fecha|dia }}</td>
           <td>{{ g.concepto }}{% if g.nota %}<div class="adm-product-meta">{{ g.nota }}</div>{% endif %}</td>
-          <td>{{ g.categoria }}</td>
+          <td>{{ g.categoria }}{% if g.lote_id %} <a href="{{ url_for('lotes.detalle', id=g.lote_id) }}" class="adm-tag">Lote</a>{% endif %}</td>
           <td class="num">{{ g.monto|pesos }}</td>
           <td>{{ g.usuario.nombre if g.usuario else "—" }}</td>
           <td>
             <div class="adm-actions">
+              {% if g.lote_id %}
+              <a href="{{ url_for('lotes.detalle', id=g.lote_id) }}" class="adm-btn-edit">Ver lote</a>
+              {% else %}
               <a href="{{ url_for('gastos.formulario', id=g.id) }}" class="adm-btn-edit">Editar</a>
               <form method="post" action="{{ url_for('gastos.eliminar', id=g.id) }}" onsubmit="return confirm('¿Eliminar este gasto?');">
                 <input type="hidden" name="token" value="{{ token }}">
                 <button type="submit" class="adm-btn-del">Eliminar</button>
               </form>
+              {% endif %}
             </div>
           </td>
         </tr>

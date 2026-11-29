@@ -1,0 +1,239 @@
+from datetime import date, datetime, time
+from flask import Blueprint, render_template, request, redirect, url_for, abort
+from flask_login import current_user
+from app.auth import admin_requerido
+from app.database import db
+from app.models import Lote, LotePerfume, Perfume, Pedido, DetallePedido, Gasto
+from app.seguridad import token_csrf, token_valido
+from app.utilidades import leer_fecha
+
+lotes = Blueprint("lotes", __name__, url_prefix="/admin/lotes")
+
+# Lo que sobra después de recuperar el costo del lote se reparte así. Es fijo y no se cambia desde la página:
+# 50% va al fondo de Noir para volver a invertir y 50% son ganancias para los dos dueños.
+PORCENTAJE_FONDO = 50
+
+
+def ventas_del_lote(lote):
+    """Ventas que cuentan para este lote.
+
+    Un perfume puede estar en varios lotes. Una venta cuenta para el lote más reciente
+    (con fecha igual o anterior a la venta) que tenga ese perfume."""
+    ids = [p.id for p in lote.perfumes]
+    if not ids:
+        return []
+
+    desde = datetime.combine(lote.fecha, time.min)
+    candidatas = (Pedido.query
+                  .join(DetallePedido, DetallePedido.pedido_id == Pedido.id)
+                  .filter(DetallePedido.perfume_id.in_(ids), Pedido.fecha >= desde)
+                  .order_by(Pedido.fecha.desc()).all())
+
+    otros = (LotePerfume.query.join(Lote, LotePerfume.lote_id == Lote.id)
+             .filter(LotePerfume.perfume_id.in_(ids), Lote.id != lote.id).all())
+
+    ventas = []
+    for pedido in candidatas:
+        perfume_id = pedido.detalle.perfume_id
+        dia = pedido.fecha.date()
+        tapada = False
+        for o in otros:
+            if o.perfume_id == perfume_id and o.lote.fecha <= dia and (o.lote.fecha, o.lote.id) > (lote.fecha, lote.id):
+                tapada = True
+        if not tapada:
+            ventas.append(pedido)
+    return ventas
+
+
+def calcular(lote):
+    pedidos = ventas_del_lote(lote)
+
+    # El costo se recupera con lo cobrado (el dinero que ya tenemos en la mano)
+    vendido = sum(p.total for p in pedidos)
+    cobrado = sum(p.abonado for p in pedidos)
+    costo = lote.costo
+    recuperado = min(cobrado, costo)
+    excedente = max(cobrado - costo, 0)
+
+    fondo = excedente * PORCENTAJE_FONDO // 100
+    ganancia = excedente - fondo
+    dueno1 = ganancia // 2
+    dueno2 = ganancia - dueno1
+
+    # Lo pagado al proveedor es aparte de lo recuperado: así se sabe cuánto se debe de verdad
+    pagado = lote.pagado
+    debe = max(costo - pagado, 0)
+
+    return {
+        "pedidos": pedidos,
+        "vendido": vendido,
+        "cobrado": cobrado,
+        "por_cobrar": vendido - cobrado,
+        "recuperado": recuperado,
+        "pendiente": costo - recuperado,
+        "avance": recuperado * 100 // costo if costo else 0,
+        "pagado": pagado,
+        "debe": debe,
+        "avance_pago": min(pagado, costo) * 100 // costo if costo else 0,
+        "pagado_completo": pagado >= costo,
+        "porcentaje_fondo": PORCENTAJE_FONDO,
+        "porcentaje_ganancia": 100 - PORCENTAJE_FONDO,
+        "excedente": excedente,
+        "fondo": fondo,
+        "ganancia": ganancia,
+        "dueno1": dueno1,
+        "dueno2": dueno2,
+    }
+
+
+@lotes.route("/")
+@admin_requerido
+def lista():
+    mensajes = {"guardado": ("Lote guardado.", "ok"), "eliminado": ("Lote eliminado.", "ok"),
+                "conpagos": ("No se puede eliminar un lote que ya tiene pagos. Elimina primero sus pagos.", "error")}
+    mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
+
+    filas = []
+    for lote in Lote.query.order_by(Lote.fecha.desc(), Lote.id.desc()).all():
+        filas.append({"lote": lote, "r": calcular(lote)})
+
+    totales = {
+        "costo": sum(f["lote"].costo for f in filas),
+        "debe": sum(f["r"]["debe"] for f in filas),
+        "recuperado": sum(f["r"]["recuperado"] for f in filas),
+        "repartible": sum(f["r"]["fondo"] + f["r"]["ganancia"] for f in filas if f["r"]["pagado_completo"]),
+    }
+    return render_template("admin_lotes.html", filas=filas, totales=totales, mensaje=mensaje, tipo=tipo, token=token_csrf())
+
+
+@lotes.route("/<int:id>")
+@admin_requerido
+def detalle(id, error="", mensaje=""):
+    lote = db.session.get(Lote, id)
+    if lote is None:
+        abort(404)
+    mensajes = {"pago": ("Pago registrado.", "ok"), "pagoeliminado": ("Pago eliminado.", "ok"),
+                "guardado": ("Lote guardado.", "ok")}
+    mensaje, tipo = mensajes.get(request.args.get("msg"), (mensaje, "ok"))
+    return render_template("admin_lote.html", lote=lote, r=calcular(lote), mensaje=mensaje, tipo=tipo,
+                           error=error, hoy=date.today().isoformat(), token=token_csrf())
+
+
+@lotes.route("/nuevo", methods=["GET", "POST"], defaults={"id": 0})
+@lotes.route("/<int:id>/editar", methods=["GET", "POST"])
+@admin_requerido
+def formulario(id):
+    lote = None
+    if id > 0:
+        lote = db.session.get(Lote, id)
+        if lote is None:
+            abort(404)
+
+    d = {"nombre": "", "fecha": date.today().isoformat(), "costo": "", "perfumes": []}
+    if lote:
+        d = {"nombre": lote.nombre, "fecha": lote.fecha.isoformat(), "costo": lote.costo,
+             "perfumes": [p.id for p in lote.perfumes]}
+
+    # Los perfumes de un socio no entran en lotes: ya tienen su propia cuenta
+    disponibles = Perfume.query.filter(Perfume.socio_id.is_(None)).order_by(Perfume.marca, Perfume.nombre).all()
+    error = ""
+
+    if request.method == "POST":
+        if not token_valido():
+            return redirect(url_for("lotes.lista"))
+
+        d = {"nombre": request.form.get("nombre", "").strip(), "fecha": request.form.get("fecha", "").strip(),
+             "costo": request.form.get("costo", "").strip(),
+             "perfumes": [int(x) for x in request.form.getlist("perfumes") if x.isdigit()]}
+        fecha = leer_fecha(d["fecha"])
+        validos = {p.id for p in disponibles}
+
+        if d["nombre"] == "" or len(d["nombre"]) > 100:
+            error = "Escribe el nombre del lote (máximo 100 letras)."
+        elif fecha is None:
+            error = "La fecha no es válida."
+        elif not (d["costo"].isdigit() and int(d["costo"]) > 0):
+            error = "El costo debe ser un número entero mayor a 0."
+        elif len(d["perfumes"]) == 0:
+            error = "Elige al menos un perfume del lote."
+        elif any(x not in validos for x in d["perfumes"]):
+            error = "Hay un perfume que no se puede agregar al lote."
+        elif lote is not None and int(d["costo"]) < lote.pagado:
+            error = "El costo no puede ser menor a lo que ya se pagó (" + str(lote.pagado) + ")."
+
+        if error == "":
+            if lote is None:
+                lote = Lote()
+                db.session.add(lote)
+            lote.nombre = d["nombre"]
+            lote.fecha = fecha
+            lote.costo = int(d["costo"])
+            lote.items = [LotePerfume(perfume_id=x) for x in dict.fromkeys(d["perfumes"])]
+            db.session.commit()
+            return redirect(url_for("lotes.detalle", id=lote.id, msg="guardado"))
+
+    return render_template("admin_lote_form.html", d=d, id=id, error=error, disponibles=disponibles,
+                           hoy=date.today().isoformat(), token=token_csrf())
+
+
+@lotes.route("/<int:id>/pago", methods=["POST"])
+@admin_requerido
+def nuevo_pago(id):
+    lote = db.session.get(Lote, id)
+    if lote is None:
+        abort(404)
+    if not token_valido():
+        return redirect(url_for("lotes.detalle", id=id))
+
+    monto = request.form.get("monto", "").strip()
+    fecha = leer_fecha(request.form.get("fecha", "").strip())
+    nota = request.form.get("nota", "").strip()
+    debe = lote.costo - lote.pagado
+
+    error = ""
+    if not (monto.isdigit() and int(monto) > 0):
+        error = "El pago debe ser un número entero mayor a 0."
+    elif fecha is None or fecha > date.today():
+        error = "La fecha del pago no es válida."
+    elif int(monto) > debe:
+        error = "El pago no puede ser mayor a lo que se debe del lote."
+    elif len(nota) > 255:
+        error = "La nota es demasiado larga (máximo 255 caracteres)."
+
+    if error:
+        return detalle(id, error=error)
+
+    # El pago queda como gasto de "Compra de perfumes": así el dashboard cuenta la plata cuando de verdad sale
+    pago = Gasto(fecha=fecha, concepto="Pago de " + lote.nombre, categoria="Compra de perfumes",
+                 monto=int(monto), nota=nota or None, usuario_id=current_user.id, lote_id=lote.id)
+    db.session.add(pago)
+    db.session.commit()
+    return redirect(url_for("lotes.detalle", id=id, msg="pago"))
+
+
+@lotes.route("/<int:id>/pago/<int:gasto_id>/eliminar", methods=["POST"])
+@admin_requerido
+def eliminar_pago(id, gasto_id):
+    if not token_valido():
+        return redirect(url_for("lotes.detalle", id=id))
+    pago = db.session.get(Gasto, gasto_id)
+    if pago is None or pago.lote_id != id:
+        abort(404)
+    db.session.delete(pago)
+    db.session.commit()
+    return redirect(url_for("lotes.detalle", id=id, msg="pagoeliminado"))
+
+
+@lotes.route("/<int:id>/eliminar", methods=["POST"])
+@admin_requerido
+def eliminar(id):
+    if not token_valido():
+        return redirect(url_for("lotes.lista"))
+    lote = db.session.get(Lote, id)
+    if lote is None:
+        abort(404)
+    if lote.pagos:
+        return redirect(url_for("lotes.lista", msg="conpagos"))
+    db.session.delete(lote)
+    db.session.commit()
+    return redirect(url_for("lotes.lista", msg="eliminado"))

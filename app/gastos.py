@@ -58,6 +58,8 @@ def formulario(id):
         gasto = db.session.get(Gasto, id)
         if gasto is None:
             abort(404)
+        if gasto.lote_id:
+            return redirect(url_for("lotes.detalle", id=gasto.lote_id))
 
     d = {"fecha": date.today().isoformat(), "concepto": "", "categoria": CATEGORIAS_GASTO[0], "monto": "", "nota": ""}
     if gasto:
@@ -115,7 +117,7 @@ def eliminar(id):
         return redirect(url_for("gastos.lista", msg="error"))
 
     gasto = db.session.get(Gasto, id)
-    if gasto is None:
+    if gasto is None or gasto.lote_id:
         return redirect(url_for("gastos.lista", msg="error"))
     db.session.delete(gasto)
     db.session.commit()

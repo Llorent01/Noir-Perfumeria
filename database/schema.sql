@@ -133,6 +133,15 @@ CREATE TABLE IF NOT EXISTS `abonos` (
   CONSTRAINT `abonos_ibfk_1` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS `lotes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(100) NOT NULL,
+  `fecha` date NOT NULL,
+  `costo` int(11) NOT NULL,
+  `creado` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE IF NOT EXISTS `gastos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `fecha` date NOT NULL,
@@ -142,10 +151,13 @@ CREATE TABLE IF NOT EXISTS `gastos` (
   `nota` varchar(255) DEFAULT NULL,
   `usuario_id` int(11) DEFAULT NULL,
   `creado` datetime NOT NULL DEFAULT current_timestamp(),
+  `lote_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fecha` (`fecha`),
   KEY `usuario_id` (`usuario_id`),
-  CONSTRAINT `gastos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
+  KEY `lote_id` (`lote_id`),
+  CONSTRAINT `gastos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `gastos_ibfk_2` FOREIGN KEY (`lote_id`) REFERENCES `lotes` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `resenas` (
@@ -160,4 +172,15 @@ CREATE TABLE IF NOT EXISTS `resenas` (
   KEY `perfume_id` (`perfume_id`),
   CONSTRAINT `resenas_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
   CONSTRAINT `resenas_ibfk_2` FOREIGN KEY (`perfume_id`) REFERENCES `perfumes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `lote_perfumes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `lote_id` int(11) NOT NULL,
+  `perfume_id` int(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lote_perfume` (`lote_id`,`perfume_id`),
+  KEY `perfume_id` (`perfume_id`),
+  CONSTRAINT `lote_perfumes_ibfk_1` FOREIGN KEY (`lote_id`) REFERENCES `lotes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `lote_perfumes_ibfk_2` FOREIGN KEY (`perfume_id`) REFERENCES `perfumes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

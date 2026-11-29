@@ -11,6 +11,7 @@ dashboard = Blueprint("dashboard", __name__, url_prefix="/admin")
 @admin_requerido
 def inicio():
     meses = finanzas.resumen_mensual(12)
+    resumen_lotes = finanzas.resumen_lotes()
     # La tabla llega solo hasta el mes más antiguo que tuvo movimiento (mínimo 2 meses)
     con_datos = [i for i, m in enumerate(meses) if m["vendido"] or m["cobrado"] or m["gastos"]]
     hasta = max(con_datos) + 1 if con_datos else 2
@@ -19,6 +20,7 @@ def inicio():
         "admin_dashboard.html",
         r=finanzas.resumen(),
         meses=visibles,
+        lotes=resumen_lotes,
         comparativo=finanzas.comparativo(meses),
         grafico=finanzas.grafico_mensual(6),
         categorias=finanzas.gastos_por_categoria(),

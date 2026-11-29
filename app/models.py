@@ -170,6 +170,8 @@ class Gasto(db.Model):
     nota = db.Column(db.String(255))
     usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="SET NULL"))
     creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    # Si es el pago de un lote de perfumes, aquí queda el lote (se crea desde la pantalla Lotes)
+    lote_id = db.Column(db.Integer, db.ForeignKey("lotes.id"))
 
     usuario = db.relationship("Usuario")
 
@@ -229,3 +231,36 @@ class Resena(db.Model):
     def autor(self):
         # Solo se muestra el primer nombre
         return self.usuario.nombre.split()[0] if self.usuario and self.usuario.nombre.strip() else "Cliente"
+
+
+class Lote(db.Model):
+    __tablename__ = "lotes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(100), nullable=False)
+    # Desde esta fecha cuentan las ventas de sus perfumes
+    fecha = db.Column(db.Date, nullable=False, default=date.today)
+    costo = db.Column(db.Integer, nullable=False)
+    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+
+    items = db.relationship("LotePerfume", backref="lote", cascade="all, delete-orphan")
+    pagos = db.relationship("Gasto", backref="lote", order_by="Gasto.fecha")
+
+    @property
+    def perfumes(self):
+        return sorted([i.perfume for i in self.items], key=lambda p: p.nombre)
+
+    @property
+    def pagado(self):
+        return sum(g.monto for g in self.pagos)
+
+
+class LotePerfume(db.Model):
+    __tablename__ = "lote_perfumes"
+    __table_args__ = (db.UniqueConstraint("lote_id", "perfume_id", name="lote_perfume"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    lote_id = db.Column(db.Integer, db.ForeignKey("lotes.id", ondelete="CASCADE"), nullable=False)
+    perfume_id = db.Column(db.Integer, db.ForeignKey("perfumes.id", ondelete="CASCADE"), nullable=False)
+
+    perfume = db.relationship("Perfume")

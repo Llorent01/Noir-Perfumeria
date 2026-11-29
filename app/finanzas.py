@@ -298,3 +298,21 @@ def ids_mas_vendidos(limite=CUPOS_MAS_VENDIDOS, dias=DIAS_MAS_VENDIDOS):
             if p.id not in elegidos and len(elegidos) < limite:
                 elegidos.append(p.id)
     return set(elegidos)
+
+
+def resumen_lotes():
+    """Totales de todos los lotes de perfumes (None si todavía no hay lotes)."""
+    from app.lotes import calcular
+    from app.models import Lote
+    todos = Lote.query.all()
+    if not todos:
+        return None
+    filas = [(lote, calcular(lote)) for lote in todos]
+    return {
+        "cantidad": len(filas),
+        "costo": sum(l.costo for l, _ in filas),
+        "debe": sum(r["debe"] for _, r in filas),
+        "recuperado": sum(r["recuperado"] for _, r in filas),
+        "repartible": sum(r["fondo"] + r["ganancia"] for _, r in filas if r["pagado_completo"]),
+        "retenida": sum(r["fondo"] + r["ganancia"] for _, r in filas if not r["pagado_completo"]),
+    }

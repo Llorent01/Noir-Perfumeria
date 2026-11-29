@@ -1,0 +1,53 @@
+{% extends "admin_base.html" %}
+{% block titulo %}{{ "Editar lote" if id > 0 else "Nuevo lote" }} — Noir{% endblock %}
+{% block contenido %}
+
+  <a href="{{ url_for('lotes.lista') }}" class="adm-back">← Volver a lotes</a>
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Compras de perfumes</span>
+      <h1>{{ "Editar lote" if id > 0 else "Nuevo lote" }}</h1>
+      <p>Registra el lote una sola vez. Los pagos al proveedor se agregan después, desde el lote.</p>
+    </div>
+  </div>
+
+  <form method="post" class="form-validar" action="">
+    <input type="hidden" name="token" value="{{ token }}">
+
+    <section class="adm-card">
+      <h2>Datos del lote</h2>
+      <div class="adm-fields">
+        <div class="field full">
+          <label for="nombre">Nombre del lote</label>
+          <input type="text" id="nombre" name="nombre" maxlength="100" value="{{ d.nombre }}" placeholder="Ej: Lote 1" required>
+        </div>
+        <div class="field">
+          <label for="costo">Costo total del lote</label>
+          <div class="adm-money"><span>$</span><input type="number" id="costo" name="costo" min="1" step="1" value="{{ d.costo }}" required></div>
+        </div>
+        <div class="field">
+          <label for="fecha">Cuentan las ventas desde</label>
+          <input type="date" id="fecha" name="fecha" value="{{ d.fecha }}" required>
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Perfumes del lote</h2>
+      <p class="adm-card-sub">Marca los perfumes que vinieron en este lote. Si un perfume ya estaba en otro lote, sus ventas nuevas pasan a contar para este desde la fecha de arriba. Los perfumes de un socio no aparecen aquí.</p>
+      <div class="lote-perfumes">
+        {% for p in disponibles %}
+        <label class="lote-opcion"><input type="checkbox" name="perfumes" value="{{ p.id }}" {% if p.id in d.perfumes %}checked{% endif %}> <span>{{ p.marca }} · {{ p.nombre }}</span></label>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+    <div class="adm-form-actions">
+      <button type="submit" class="btn btn-primary">Guardar lote</button>
+      <a href="{{ url_for('lotes.lista') }}" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+
+{% endblock %}

@@ -97,6 +97,29 @@
     </section>
   </div>
 
+  {% if lotes %}
+  <section style="margin-top:2.4rem;">
+    <div class="dash-titulo"><h2>Lotes de perfumes</h2><a href="{{ url_for('lotes.lista') }}">Ver lotes</a></div>
+    <div class="comp-grid">
+      <div class="comp">
+        <div class="kpi-label">Debemos a proveedores</div>
+        <div class="comp-valor">{{ lotes.debe|pesos }}</div>
+        <div class="comp-nota">De {{ lotes.cantidad }} lote{{ "s" if lotes.cantidad != 1 }} que costaron {{ lotes.costo|pesos }}</div>
+      </div>
+      <div class="comp">
+        <div class="kpi-label">Capital recuperado</div>
+        <div class="comp-valor">{{ lotes.recuperado|pesos }}</div>
+        <div class="comp-nota">Con lo cobrado de los decants de cada lote</div>
+      </div>
+      <div class="comp">
+        <div class="kpi-label">Ganancia repartible</div>
+        <div class="comp-valor">{{ lotes.repartible|pesos }}</div>
+        <div class="comp-nota">{% if lotes.retenida > 0 %}{{ lotes.retenida|pesos }} más, cuando se paguen sus lotes{% else %}Fondo de Noir y dueños, de lotes ya pagados{% endif %}</div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
   <section style="margin-top:2.4rem;">
     <div class="dash-titulo"><h2>Mes a mes</h2><a href="{{ url_for('dashboard.mensual_csv') }}">Descargar CSV</a></div>
 
