@@ -194,3 +194,21 @@ def test_formulario_avisa_si_el_perfume_ya_esta_en_otro_lote(admin_cliente, perf
     crear_lote([perfume], nombre="Lote 1")
     html = admin_cliente.get("/admin/lotes/nuevo").get_data(as_text=True)
     assert 'data-otros="Lote 1"' in html and "ya se encuentra registrado en" in html
+
+
+def test_editar_la_fecha_del_lote_conservando_los_perfumes(admin_cliente, perfume, perfume2):
+    lote = crear_lote([perfume, perfume2], costo=100000)
+    datos = {"token": TOKEN, "nombre": "Lote 1", "fecha": "2026-11-01", "costo": "100000",
+             "perfumes": [str(perfume.id), str(perfume2.id)]}
+    r = admin_cliente.post(f"/admin/lotes/{lote.id}/editar", data=datos)
+    assert r.status_code == 302
+    db.session.refresh(lote)
+    assert lote.fecha == date(2026, 11, 1) and len(lote.perfumes) == 2
+
+
+def test_editar_lote_quita_y_agrega_perfumes(admin_cliente, perfume, perfume2):
+    lote = crear_lote([perfume], costo=100000)
+    datos = {"token": TOKEN, "nombre": "Lote 1", "fecha": "2026-11-01", "costo": "100000", "perfumes": [str(perfume2.id)]}
+    assert admin_cliente.post(f"/admin/lotes/{lote.id}/editar", data=datos).status_code == 302
+    db.session.refresh(lote)
+    assert [p.id for p in lote.perfumes] == [perfume2.id]

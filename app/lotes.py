@@ -177,7 +177,15 @@ def formulario(id):
             lote.nombre = d["nombre"]
             lote.fecha = fecha
             lote.costo = int(d["costo"])
-            lote.items = [LotePerfume(perfume_id=x) for x in dict.fromkeys(d["perfumes"])]
+            # Solo se quitan los perfumes desmarcados y se agregan los nuevos (no se borra y se vuelve a crear todo)
+            elegidos = list(dict.fromkeys(d["perfumes"]))
+            for item in list(lote.items):
+                if item.perfume_id not in elegidos:
+                    lote.items.remove(item)
+            ya_estan = [item.perfume_id for item in lote.items]
+            for x in elegidos:
+                if x not in ya_estan:
+                    lote.items.append(LotePerfume(perfume_id=x))
             # Si ya se pagó algo (o todo) al comprar, queda como pago del lote y como gasto
             if id == 0 and d["pagado"].isdigit() and int(d["pagado"]) > 0:
                 db.session.add(Gasto(fecha=min(fecha, date.today()), concepto="Pago de " + lote.nombre,
