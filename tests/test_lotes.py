@@ -193,4 +193,4 @@ def test_a_credito_no_crea_pago_y_no_deja_pagar_de_mas(admin_cliente, perfume):
 def test_formulario_avisa_si_el_perfume_ya_esta_en_otro_lote(admin_cliente, perfume):
     crear_lote([perfume], nombre="Lote 1")
     html = admin_cliente.get("/admin/lotes/nuevo").get_data(as_text=True)
-    assert 'data-otros="Lote 1"' in html and "ya está en" in html
+    assert 'data-otros="Lote 1"' in html and "ya se encuentra registrado en" in html

@@ -63,7 +63,7 @@
       casilla.addEventListener('change', function () {
         var otros = casilla.dataset.otros;
         if (casilla.checked && otros) {
-          var seguir = confirm('Ey, este perfume ya está en ' + otros + '. ¿Quieres continuar? Sus ventas nuevas pasarán a contar para este lote.');
+          var seguir = confirm('Este perfume ya se encuentra registrado en ' + otros + '.\n\nSi continúa, sus ventas nuevas se contarán en este lote.\n\n¿Desea continuar?');
           if (!seguir) { casilla.checked = false; }
         }
       });
