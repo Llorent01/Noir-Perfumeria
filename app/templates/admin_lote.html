@@ -8,7 +8,7 @@
     <div>
       <span class="eyebrow">Lote de perfumes</span>
       <h1>{{ lote.nombre }}</h1>
-      <p>Costó {{ lote.costo|pesos }}. Cuentan las ventas de sus perfumes desde el {{ lote.fecha|dia }}.</p>
+      <p>Costó {{ r.costo_base|pesos }}{% if r.interes %} más {{ r.interes|pesos }} de intereses, para un total de {{ r.total|pesos }}{% endif %}. Cuentan las ventas de sus perfumes desde el {{ lote.fecha|dia }}.</p>
     </div>
     <a href="{{ url_for('lotes.formulario', id=lote.id) }}" class="adm-btn-edit">Editar lote</a>
   </div>
@@ -17,7 +17,7 @@
   {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
 
   <div class="adm-stats">
-    <div class="adm-stat"><div class="adm-stat-label">Costo del lote</div><div class="adm-stat-value">{{ lote.costo|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">{{ "Total con intereses" if r.interes else "Costo del lote" }}</div><div class="adm-stat-value">{{ r.total|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Debemos al proveedor</div><div class="adm-stat-value">{{ r.debe|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Cobrado de sus perfumes</div><div class="adm-stat-value">{{ r.cobrado|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Capital recuperado</div><div class="adm-stat-value">{{ r.avance }}%</div></div>
@@ -39,7 +39,7 @@
   <section class="adm-card">
     <h2>Reparto</h2>
     {% if r.excedente == 0 %}
-      <p class="adm-hint">Todavía no hay ganancia: primero se debe recuperar el costo del lote con lo cobrado.</p>
+      <p class="adm-hint">Todavía no hay ganancia: primero se debe recuperar el costo del lote{% if r.interes %} y sus intereses{% endif %} con lo cobrado.</p>
     {% else %}
       <p class="adm-hint">Ganancia cobrada después de recuperar el costo: <strong>{{ r.excedente|pesos }}</strong></p>
       {% if not r.pagado_completo %}

@@ -242,6 +242,8 @@ class Lote(db.Model):
     fecha = db.Column(db.Date, nullable=False, default=date.today)
     costo = db.Column(db.Integer, nullable=False)
     creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    # Intereses del crédito, en pesos (si fue en porcentaje, ya se calculó sobre el costo)
+    interes = db.Column(db.Integer, nullable=False, default=0)
 
     items = db.relationship("LotePerfume", backref="lote", cascade="all, delete-orphan")
     pagos = db.relationship("Gasto", backref="lote", order_by="Gasto.fecha")
@@ -249,6 +251,11 @@ class Lote(db.Model):
     @property
     def perfumes(self):
         return sorted([i.perfume for i in self.items], key=lambda p: p.nombre)
+
+    @property
+    def total(self):
+        # Lo que de verdad cuesta el lote: el costo más los intereses
+        return self.costo + self.interes
 
     @property
     def pagado(self):

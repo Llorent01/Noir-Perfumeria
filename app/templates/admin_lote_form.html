@@ -26,6 +26,19 @@
           <label for="costo">Costo total del lote</label>
           <div class="adm-money"><span>$</span><input type="number" id="costo" name="costo" min="1" step="1" value="{{ d.costo }}" required></div>
         </div>
+        <div class="field">
+          <label for="interes_tipo">Intereses del crédito</label>
+          <select id="interes_tipo" name="interes_tipo">
+            <option value="ninguno" {% if d.interes_tipo == "ninguno" %}selected{% endif %}>Sin intereses</option>
+            <option value="porcentaje" {% if d.interes_tipo == "porcentaje" %}selected{% endif %}>Porcentaje (%)</option>
+            <option value="fijo" {% if d.interes_tipo == "fijo" %}selected{% endif %}>Cantidad fija ($)</option>
+          </select>
+        </div>
+        <div class="field" id="campoInteres">
+          <label for="interes_valor" id="etiquetaInteres">Valor del interés</label>
+          <input type="number" id="interes_valor" name="interes_valor" min="0" step="1" value="{{ d.interes_valor }}">
+          <p class="adm-hint">Se suma al costo: el lote debe recuperar y pagar el total.</p>
+        </div>
         {% if id == 0 %}
         <div class="field">
           <label for="pagado">Pagado al registrar el lote (opcional)</label>
@@ -58,6 +71,20 @@
   </form>
 
   <script>
+    // El interés solo se muestra si se elige un tipo, y el porcentaje tiene tope de 100
+    var tipoInteres = document.getElementById('interes_tipo');
+    var valorInteres = document.getElementById('interes_valor');
+    function ajustarInteres() {
+      var hay = tipoInteres.value !== 'ninguno';
+      document.getElementById('campoInteres').style.display = hay ? '' : 'none';
+      valorInteres.required = hay;
+      if (!hay) { valorInteres.value = ''; }
+      valorInteres.max = tipoInteres.value === 'porcentaje' ? 100 : '';
+      document.getElementById('etiquetaInteres').textContent = tipoInteres.value === 'porcentaje' ? 'Porcentaje de interés' : 'Valor del interés ($)';
+    }
+    tipoInteres.addEventListener('change', ajustarInteres);
+    ajustarInteres();
+
     // Aviso al marcar un perfume que ya está en otro lote
     document.querySelectorAll('.lote-opcion input').forEach(function (casilla) {
       casilla.addEventListener('change', function () {

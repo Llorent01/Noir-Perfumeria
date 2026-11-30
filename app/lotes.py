@@ -51,7 +51,8 @@ def calcular(lote):
     # El costo se recupera con lo cobrado (el dinero que ya tenemos en la mano)
     vendido = sum(p.total for p in pedidos)
     cobrado = sum(p.abonado for p in pedidos)
-    costo = lote.costo
+    # Lo que hay que recuperar y pagar es el costo más los intereses del crédito
+    costo = lote.total
     recuperado = min(cobrado, costo)
     excedente = max(cobrado - costo, 0)
 
@@ -66,6 +67,9 @@ def calcular(lote):
 
     return {
         "pedidos": pedidos,
+        "costo_base": lote.costo,
+        "interes": lote.interes,
+        "total": lote.total,
         "vendido": vendido,
         "cobrado": cobrado,
         "por_cobrar": vendido - cobrado,
@@ -98,7 +102,7 @@ def lista():
         filas.append({"lote": lote, "r": calcular(lote)})
 
     totales = {
-        "costo": sum(f["lote"].costo for f in filas),
+        "costo": sum(f["lote"].total for f in filas),
         "debe": sum(f["r"]["debe"] for f in filas),
         "recuperado": sum(f["r"]["recuperado"] for f in filas),
         "repartible": sum(f["r"]["fondo"] + f["r"]["ganancia"] for f in filas if f["r"]["pagado_completo"]),
@@ -133,9 +137,10 @@ def formulario(id):
         if lote is None:
             abort(404)
 
-    d = {"nombre": "", "fecha": date.today().isoformat(), "costo": "", "pagado": "", "perfumes": []}
+    d = {"nombre": "", "fecha": date.today().isoformat(), "costo": "", "interes_tipo": "ninguno", "interes_valor": "", "pagado": "", "perfumes": []}
     if lote:
         d = {"nombre": lote.nombre, "fecha": lote.fecha.isoformat(), "costo": lote.costo,
+             "interes_tipo": "fijo" if lote.interes else "ninguno", "interes_valor": lote.interes or "",
              "perfumes": [p.id for p in lote.perfumes]}
 
     # Los perfumes de un socio no entran en lotes: ya tienen su propia cuenta
@@ -148,10 +153,22 @@ def formulario(id):
 
         d = {"nombre": request.form.get("nombre", "").strip(), "fecha": request.form.get("fecha", "").strip(),
              "costo": request.form.get("costo", "").strip(),
+             "interes_tipo": request.form.get("interes_tipo", "ninguno"),
+             "interes_valor": request.form.get("interes_valor", "").strip(),
              "pagado": request.form.get("pagado", "").strip() if lote is None else "",
              "perfumes": [int(x) for x in request.form.getlist("perfumes") if x.isdigit()]}
         fecha = leer_fecha(d["fecha"])
         validos = {p.id for p in disponibles}
+
+        # Intereses: porcentaje del costo o cantidad fija, igual que el descuento de las ventas
+        costo_num = int(d["costo"]) if d["costo"].isdigit() else 0
+        valor = int(d["interes_valor"]) if d["interes_valor"].isdigit() else -1
+        interes = 0
+        if d["interes_tipo"] == "porcentaje" and 0 <= valor <= 100:
+            interes = (costo_num * valor * 2 + 100) // 200
+        elif d["interes_tipo"] == "fijo" and valor >= 0:
+            interes = valor
+        total = costo_num + interes
 
         if d["nombre"] == "" or len(d["nombre"]) > 100:
             error = "Escribe el nombre del lote (máximo 100 letras)."
@@ -159,16 +176,22 @@ def formulario(id):
             error = "La fecha no es válida."
         elif not (d["costo"].isdigit() and int(d["costo"]) > 0):
             error = "El costo debe ser un número entero mayor a 0."
+        elif d["interes_tipo"] not in ("ninguno", "porcentaje", "fijo"):
+            error = "Elige un tipo de interés válido."
+        elif d["interes_tipo"] != "ninguno" and valor < 0:
+            error = "El interés debe ser un número entero."
+        elif d["interes_tipo"] == "porcentaje" and valor > 100:
+            error = "El interés no puede ser mayor al 100%."
         elif d["pagado"] != "" and not d["pagado"].isdigit():
             error = "Lo pagado al registrar debe ser un número entero (puede ser 0)."
-        elif d["pagado"] != "" and d["costo"].isdigit() and int(d["pagado"]) > int(d["costo"]):
-            error = "Lo pagado no puede ser mayor al costo del lote."
+        elif d["pagado"] != "" and int(d["pagado"]) > total:
+            error = "Lo pagado no puede ser mayor al total del lote (costo más intereses)."
         elif len(d["perfumes"]) == 0:
             error = "Elige al menos un perfume del lote."
         elif any(x not in validos for x in d["perfumes"]):
             error = "Hay un perfume que no se puede agregar al lote."
-        elif lote is not None and int(d["costo"]) < lote.pagado:
-            error = "El costo no puede ser menor a lo que ya se pagó (" + str(lote.pagado) + ")."
+        elif lote is not None and total < lote.pagado:
+            error = "El total del lote no puede ser menor a lo que ya se pagó (" + str(lote.pagado) + ")."
 
         if error == "":
             if lote is None:
@@ -177,6 +200,7 @@ def formulario(id):
             lote.nombre = d["nombre"]
             lote.fecha = fecha
             lote.costo = int(d["costo"])
+            lote.interes = interes
             # Solo se quitan los perfumes desmarcados y se agregan los nuevos (no se borra y se vuelve a crear todo)
             elegidos = list(dict.fromkeys(d["perfumes"]))
             for item in list(lote.items):
@@ -214,7 +238,7 @@ def nuevo_pago(id):
     monto = request.form.get("monto", "").strip()
     fecha = leer_fecha(request.form.get("fecha", "").strip())
     nota = request.form.get("nota", "").strip()
-    debe = lote.costo - lote.pagado
+    debe = lote.total - lote.pagado
 
     error = ""
     if not (monto.isdigit() and int(monto) > 0):
@@ -248,7 +272,7 @@ def vincular(id, gasto_id):
         return redirect(url_for("lotes.detalle", id=id))
     if gasto.categoria != "Compra de perfumes" or gasto.lote_id is not None:
         return detalle(id, error="Ese gasto no se puede asignar a un lote.")
-    if gasto.monto > lote.costo - lote.pagado:
+    if gasto.monto > lote.total - lote.pagado:
         return detalle(id, error="Ese gasto es mayor a lo que se debe de este lote.")
     gasto.lote_id = lote.id
     db.session.commit()

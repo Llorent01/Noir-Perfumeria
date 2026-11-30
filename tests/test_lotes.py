@@ -212,3 +212,50 @@ def test_editar_lote_quita_y_agrega_perfumes(admin_cliente, perfume, perfume2):
     assert admin_cliente.post(f"/admin/lotes/{lote.id}/editar", data=datos).status_code == 302
     db.session.refresh(lote)
     assert [p.id for p in lote.perfumes] == [perfume2.id]
+
+
+def guardar_lote(cliente, perfume, **extra):
+    datos = {"token": TOKEN, "nombre": "Lote 2", "fecha": date.today().isoformat(), "costo": "500000",
+             "perfumes": [str(perfume.id)], **extra}
+    return cliente.post("/admin/lotes/nuevo", data=datos)
+
+
+def test_interes_en_porcentaje(admin_cliente, perfume):
+    assert guardar_lote(admin_cliente, perfume, interes_tipo="porcentaje", interes_valor="10").status_code == 302
+    lote = Lote.query.one()
+    assert (lote.costo, lote.interes, lote.total) == (500000, 50000, 550000)
+
+
+def test_interes_en_cantidad_fija_y_sin_interes(admin_cliente, perfume):
+    guardar_lote(admin_cliente, perfume, interes_tipo="fijo", interes_valor="35000")
+    guardar_lote(admin_cliente, perfume, interes_tipo="ninguno", interes_valor="")
+    assert sorted(l.interes for l in Lote.query.all()) == [0, 35000]
+
+
+def test_validaciones_del_interes(admin_cliente, perfume):
+    for extra in ({"interes_tipo": "porcentaje", "interes_valor": "101"}, {"interes_tipo": "fijo", "interes_valor": ""},
+                  {"interes_tipo": "raro", "interes_valor": "5"}, {"interes_tipo": "fijo", "interes_valor": "-3"}):
+        r = guardar_lote(admin_cliente, perfume, **extra)
+        assert r.status_code == 200
+    assert Lote.query.count() == 0
+
+
+def test_el_lote_debe_recuperar_y_pagar_el_costo_mas_los_intereses(app, admin_cliente, perfume):
+    lote = crear_lote([perfume], costo=500000)
+    lote.interes = 50000
+    db.session.commit()
+    crear_venta(perfume, total=550000, abonos=(550000,))
+    r = calcular(lote)
+    assert (r["total"], r["recuperado"], r["excedente"], r["avance"]) == (550000, 550000, 0, 100)
+    pagar(admin_cliente, lote, 550000)
+    assert lote.pagado == 550000 and calcular(lote)["pagado_completo"] is True
+    pagar(admin_cliente, lote, 1)
+    assert Gasto.query.count() == 1
+
+
+def test_pagado_al_registrar_puede_incluir_los_intereses(admin_cliente, perfume):
+    guardar_lote(admin_cliente, perfume, interes_tipo="porcentaje", interes_valor="10", pagado="550000")
+    lote = Lote.query.one()
+    assert calcular(lote)["pagado_completo"] is True
+    r = guardar_lote(admin_cliente, perfume, interes_tipo="ninguno", pagado="500001")
+    assert r.status_code == 200 and Lote.query.count() == 1

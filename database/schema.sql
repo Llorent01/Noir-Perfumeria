@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS `lotes` (
   `fecha` date NOT NULL,
   `costo` int(11) NOT NULL,
   `creado` datetime NOT NULL DEFAULT current_timestamp(),
+  `interes` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

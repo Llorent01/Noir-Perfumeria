@@ -313,7 +313,7 @@ def resumen_lotes():
     filas = [(lote, calcular(lote)) for lote in todos]
     return {
         "cantidad": len(filas),
-        "costo": sum(l.costo for l, _ in filas),
+        "costo": sum(l.total for l, _ in filas),
         "debe": sum(r["debe"] for _, r in filas),
         "recuperado": sum(r["recuperado"] for _, r in filas),
         "repartible": sum(r["fondo"] + r["ganancia"] for _, r in filas if r["pagado_completo"]),

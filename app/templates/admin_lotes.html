@@ -16,7 +16,7 @@
   {% if mensaje %}<div class="adm-msg {{ tipo }}">{{ mensaje }}</div>{% endif %}
 
   <div class="adm-stats">
-    <div class="adm-stat"><div class="adm-stat-label">Costo de los lotes</div><div class="adm-stat-value">{{ totales.costo|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Costo de los lotes (con intereses)</div><div class="adm-stat-value">{{ totales.costo|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Debemos a proveedores</div><div class="adm-stat-value">{{ totales.debe|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Capital recuperado</div><div class="adm-stat-value">{{ totales.recuperado|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Ganancia repartible</div><div class="adm-stat-value">{{ totales.repartible|pesos }}</div></div>
@@ -39,7 +39,7 @@
           <tr>
             <td><a href="{{ url_for('lotes.detalle', id=f.lote.id) }}" style="text-decoration:underline;">{{ f.lote.nombre }}</a>
               <div class="adm-product-meta">{{ f.lote.perfumes|length }} perfume{{ "s" if f.lote.perfumes|length != 1 }} · desde {{ f.lote.fecha|dia }}</div></td>
-            <td class="num">{{ f.lote.costo|pesos }}</td>
+            <td class="num">{{ f.lote.total|pesos }}{% if f.lote.interes %} <div class="adm-product-meta">con {{ f.lote.interes|pesos }} de intereses</div>{% endif %}</td>
             <td class="num">{{ f.r.pagado|pesos }} <div class="adm-product-meta">{{ f.r.avance_pago }}%</div></td>
             <td class="num">{{ f.r.recuperado|pesos }} <div class="adm-product-meta">{{ f.r.avance }}%</div></td>
             <td>
