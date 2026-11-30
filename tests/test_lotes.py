@@ -259,3 +259,28 @@ def test_pagado_al_registrar_puede_incluir_los_intereses(admin_cliente, perfume)
     assert calcular(lote)["pagado_completo"] is True
     r = guardar_lote(admin_cliente, perfume, interes_tipo="ninguno", pagado="500001")
     assert r.status_code == 200 and Lote.query.count() == 1
+
+
+def test_lote_con_ventas_reales_del_formulario_cuenta_lo_cobrado(admin_cliente, perfume):
+    from test_etapa1 import venta
+    lote = crear_lote([perfume], costo=60000)
+    # Venta 1: 50.000 con 5.000 de descuento (total 45.000), abonó 20.000
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, subtotal="50000", descuento_tipo="fijo",
+                                                         descuento_valor="5000", abono="20000"))
+    # Venta 2: 30.000 sin abono todavía
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, subtotal="30000", abono=""))
+    r = calcular(lote)
+    assert r["vendido"] == 75000
+    assert r["cobrado"] == 20000
+    assert (r["recuperado"], r["pendiente"], r["excedente"]) == (20000, 40000, 0)
+    assert (r["fondo"], r["dueno1"], r["dueno2"]) == (0, 0, 0)
+    # Se cobra el resto de la venta 2 con un abono posterior: ahora sí sube lo cobrado
+    pedido2 = sorted(r["pedidos"], key=lambda p: p.id)[-1]
+    admin_cliente.post(f"/admin/ventas/{pedido2.id}/abono", data={"token": TOKEN, "monto": "30000"})
+    assert calcular(lote)["cobrado"] == 50000
+
+
+def test_instagram_del_pie_de_pagina(cliente):
+    html = cliente.get("/").get_data(as_text=True)
+    assert 'href="https://www.instagram.com/noir_perfumeriacerete' in html
+    assert 'noopener' in html
