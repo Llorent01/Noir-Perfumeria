@@ -171,3 +171,26 @@ def test_dashboard_muestra_el_resumen_de_lotes(admin_cliente, perfume):
     assert (r["repartible"], r["retenida"]) == (0, 100000)
     html = admin_cliente.get("/admin/").get_data(as_text=True)
     assert "Lotes de perfumes" in html and "Debemos a proveedores" in html
+
+
+def test_pagado_al_registrar_crea_el_pago(admin_cliente, perfume):
+    datos = {"token": TOKEN, "nombre": "Lote 2", "fecha": date.today().isoformat(), "costo": "300000",
+             "pagado": "300000", "perfumes": [str(perfume.id)]}
+    assert admin_cliente.post("/admin/lotes/nuevo", data=datos).status_code == 302
+    lote = Lote.query.one()
+    assert lote.pagado == 300000 and calcular(lote)["pagado_completo"] is True
+    assert Gasto.query.one().lote_id == lote.id
+
+
+def test_a_credito_no_crea_pago_y_no_deja_pagar_de_mas(admin_cliente, perfume):
+    base = {"token": TOKEN, "nombre": "Lote 2", "fecha": date.today().isoformat(), "costo": "300000", "perfumes": [str(perfume.id)]}
+    r = admin_cliente.post("/admin/lotes/nuevo", data={**base, "pagado": "400000"})
+    assert r.status_code == 200 and Lote.query.count() == 0
+    admin_cliente.post("/admin/lotes/nuevo", data={**base, "pagado": "0"})
+    assert Lote.query.count() == 1 and Gasto.query.count() == 0
+
+
+def test_formulario_avisa_si_el_perfume_ya_esta_en_otro_lote(admin_cliente, perfume):
+    crear_lote([perfume], nombre="Lote 1")
+    html = admin_cliente.get("/admin/lotes/nuevo").get_data(as_text=True)
+    assert 'data-otros="Lote 1"' in html and "ya está en" in html

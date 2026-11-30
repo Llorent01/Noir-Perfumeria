@@ -26,6 +26,13 @@
           <label for="costo">Costo total del lote</label>
           <div class="adm-money"><span>$</span><input type="number" id="costo" name="costo" min="1" step="1" value="{{ d.costo }}" required></div>
         </div>
+        {% if id == 0 %}
+        <div class="field">
+          <label for="pagado">Pagado al registrar el lote (opcional)</label>
+          <div class="adm-money"><span>$</span><input type="number" id="pagado" name="pagado" min="0" step="1" value="{{ d.pagado }}" placeholder="0 si lo sacaron a crédito"></div>
+          <p class="adm-hint">Déjalo en 0 si es a crédito. Si lo pagaron completo, escribe el mismo costo. Lo que falte lo pagas después desde el lote.</p>
+        </div>
+        {% endif %}
         <div class="field">
           <label for="fecha">Cuentan las ventas desde</label>
           <input type="date" id="fecha" name="fecha" value="{{ d.fecha }}" required>
@@ -38,7 +45,7 @@
       <p class="adm-card-sub">Marca los perfumes que vinieron en este lote. Si un perfume ya estaba en otro lote, sus ventas nuevas pasan a contar para este desde la fecha de arriba. Los perfumes de un socio no aparecen aquí.</p>
       <div class="lote-perfumes">
         {% for p in disponibles %}
-        <label class="lote-opcion"><input type="checkbox" name="perfumes" value="{{ p.id }}" {% if p.id in d.perfumes %}checked{% endif %}> <span>{{ p.marca }} · {{ p.nombre }}</span></label>
+        <label class="lote-opcion"><input type="checkbox" name="perfumes" value="{{ p.id }}" data-otros="{{ en_otros.get(p.id, [])|join(', ') }}" {% if p.id in d.perfumes %}checked{% endif %}> <span>{{ p.marca }} · {{ p.nombre }}</span></label>
         {% endfor %}
       </div>
     </section>
@@ -49,5 +56,18 @@
       <a href="{{ url_for('lotes.lista') }}" class="btn btn-outline">Cancelar</a>
     </div>
   </form>
+
+  <script>
+    // Aviso al marcar un perfume que ya está en otro lote
+    document.querySelectorAll('.lote-opcion input').forEach(function (casilla) {
+      casilla.addEventListener('change', function () {
+        var otros = casilla.dataset.otros;
+        if (casilla.checked && otros) {
+          var seguir = confirm('Ey, este perfume ya está en ' + otros + '. ¿Quieres continuar? Sus ventas nuevas pasarán a contar para este lote.');
+          if (!seguir) { casilla.checked = false; }
+        }
+      });
+    });
+  </script>
 
 {% endblock %}

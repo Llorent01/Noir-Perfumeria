@@ -133,7 +133,7 @@ def formulario(id):
         if lote is None:
             abort(404)
 
-    d = {"nombre": "", "fecha": date.today().isoformat(), "costo": "", "perfumes": []}
+    d = {"nombre": "", "fecha": date.today().isoformat(), "costo": "", "pagado": "", "perfumes": []}
     if lote:
         d = {"nombre": lote.nombre, "fecha": lote.fecha.isoformat(), "costo": lote.costo,
              "perfumes": [p.id for p in lote.perfumes]}
@@ -148,6 +148,7 @@ def formulario(id):
 
         d = {"nombre": request.form.get("nombre", "").strip(), "fecha": request.form.get("fecha", "").strip(),
              "costo": request.form.get("costo", "").strip(),
+             "pagado": request.form.get("pagado", "").strip() if lote is None else "",
              "perfumes": [int(x) for x in request.form.getlist("perfumes") if x.isdigit()]}
         fecha = leer_fecha(d["fecha"])
         validos = {p.id for p in disponibles}
@@ -158,6 +159,10 @@ def formulario(id):
             error = "La fecha no es válida."
         elif not (d["costo"].isdigit() and int(d["costo"]) > 0):
             error = "El costo debe ser un número entero mayor a 0."
+        elif d["pagado"] != "" and not d["pagado"].isdigit():
+            error = "Lo pagado al registrar debe ser un número entero (puede ser 0)."
+        elif d["pagado"] != "" and d["costo"].isdigit() and int(d["pagado"]) > int(d["costo"]):
+            error = "Lo pagado no puede ser mayor al costo del lote."
         elif len(d["perfumes"]) == 0:
             error = "Elige al menos un perfume del lote."
         elif any(x not in validos for x in d["perfumes"]):
@@ -173,10 +178,19 @@ def formulario(id):
             lote.fecha = fecha
             lote.costo = int(d["costo"])
             lote.items = [LotePerfume(perfume_id=x) for x in dict.fromkeys(d["perfumes"])]
+            # Si ya se pagó algo (o todo) al comprar, queda como pago del lote y como gasto
+            if id == 0 and d["pagado"].isdigit() and int(d["pagado"]) > 0:
+                db.session.add(Gasto(fecha=min(fecha, date.today()), concepto="Pago de " + lote.nombre,
+                                     categoria="Compra de perfumes", monto=int(d["pagado"]),
+                                     nota="Pagado al registrar el lote", usuario_id=current_user.id, lote=lote))
             db.session.commit()
             return redirect(url_for("lotes.detalle", id=lote.id, msg="guardado"))
 
-    return render_template("admin_lote_form.html", d=d, id=id, error=error, disponibles=disponibles,
+    # En qué otros lotes ya está cada perfume (para avisar al marcarlo)
+    en_otros = {}
+    for item in LotePerfume.query.filter(LotePerfume.lote_id != id).all():
+        en_otros.setdefault(item.perfume_id, []).append(item.lote.nombre)
+    return render_template("admin_lote_form.html", d=d, id=id, error=error, disponibles=disponibles, en_otros=en_otros,
                            hoy=date.today().isoformat(), token=token_csrf())
 
 
