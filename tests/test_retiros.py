@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from app.utilidades import hoy
 from conftest import TOKEN, crear_venta, crear_gasto
 from app.database import db
 from app.models import Lote, LotePerfume, Gasto, Retiro, Socio
@@ -7,7 +8,7 @@ from app.retiros import cuentas
 
 
 def lote_pagado_con_ganancia(perfume):
-    lote = Lote(nombre="Lote 1", costo=563000, fecha=date.today() - timedelta(days=30))
+    lote = Lote(nombre="Lote 1", costo=563000, fecha=hoy() - timedelta(days=30))
     lote.items = [LotePerfume(perfume_id=perfume.id)]
     db.session.add(lote)
     db.session.commit()
@@ -20,7 +21,7 @@ def lote_pagado_con_ganancia(perfume):
 
 def retirar(cliente, dueno, monto, fecha=None):
     return cliente.post("/admin/retiros/", data={"token": TOKEN, "dueno": str(dueno), "monto": str(monto),
-                                                 "fecha": fecha or date.today().isoformat(), "nota": ""})
+                                                 "fecha": fecha or hoy().isoformat(), "nota": ""})
 
 
 def test_cuenta_de_cada_dueno_con_el_ejemplo(app, perfume):
@@ -31,7 +32,7 @@ def test_cuenta_de_cada_dueno_con_el_ejemplo(app, perfume):
 
 
 def test_ganancia_de_lote_con_deuda_queda_retenida(app, perfume):
-    lote = Lote(nombre="Lote 1", costo=300000, fecha=date.today() - timedelta(days=30))
+    lote = Lote(nombre="Lote 1", costo=300000, fecha=hoy() - timedelta(days=30))
     lote.items = [LotePerfume(perfume_id=perfume.id)]
     db.session.add(lote)
     db.session.commit()
@@ -57,7 +58,7 @@ def test_no_se_puede_retirar_mas_de_lo_disponible(admin_cliente, perfume):
     retirar(admin_cliente, 1, 25001)
     retirar(admin_cliente, 3, 1000)
     retirar(admin_cliente, 1, 0)
-    retirar(admin_cliente, 1, 1000, (date.today() + timedelta(days=2)).isoformat())
+    retirar(admin_cliente, 1, 1000, (hoy() + timedelta(days=2)).isoformat())
     assert Retiro.query.count() == 0
     retirar(admin_cliente, 1, 25000)
     retirar(admin_cliente, 1, 1)
@@ -91,7 +92,7 @@ def test_pantalla_de_retiros_y_acceso(admin_cliente, cliente_normal, perfume):
 
 
 def test_asignar_a_un_lote_un_gasto_que_ya_existia(admin_cliente, perfume):
-    lote = Lote(nombre="Lote 1", costo=563000, fecha=date.today())
+    lote = Lote(nombre="Lote 1", costo=563000, fecha=hoy())
     lote.items = [LotePerfume(perfume_id=perfume.id)]
     db.session.add(lote)
     viejo = crear_gasto(563000, "Compra lote 1", "Compra de perfumes")
@@ -110,7 +111,7 @@ def test_asignar_a_un_lote_un_gasto_que_ya_existia(admin_cliente, perfume):
 
 
 def test_quitar_del_lote_conserva_el_gasto(admin_cliente, perfume):
-    lote = Lote(nombre="Lote 1", costo=100000, fecha=date.today())
+    lote = Lote(nombre="Lote 1", costo=100000, fecha=hoy())
     lote.items = [LotePerfume(perfume_id=perfume.id)]
     db.session.add(lote)
     g = crear_gasto(50000, "Pago", "Compra de perfumes")

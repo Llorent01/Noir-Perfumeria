@@ -2,6 +2,7 @@ from datetime import date, datetime
 from flask import url_for
 from flask_login import UserMixin
 from app.database import db
+from app.utilidades import ahora, hoy
 
 
 class Usuario(UserMixin, db.Model):
@@ -13,7 +14,7 @@ class Usuario(UserMixin, db.Model):
     contrasena = db.Column(db.String(255), nullable=False)
     rol = db.Column(db.Enum("cliente", "admin", "socio"), nullable=False, default="cliente")
     estado = db.Column(db.SmallInteger, nullable=False, default=1)
-    fecha_registro = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    fecha_registro = db.Column(db.DateTime, nullable=False, default=ahora)
     # Solo para las cuentas con rol socio: a cuál socio pertenece
     socio_id = db.Column(db.Integer, db.ForeignKey("socio.id", ondelete="SET NULL"))
 
@@ -72,7 +73,7 @@ class Pedido(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="SET NULL"))
     cliente_nombre = db.Column(db.String(100), nullable=False)
-    fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    fecha = db.Column(db.DateTime, nullable=False, default=ahora)
     total = db.Column(db.Integer, nullable=False)
     estado = db.Column(db.String(20), nullable=False, default="registrado")
     # subtotal = precio antes del descuento; total = subtotal - descuento (lo que paga el cliente)
@@ -146,7 +147,7 @@ class Abono(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     pedido_id = db.Column(db.Integer, db.ForeignKey("pedidos.id", ondelete="CASCADE"), nullable=False)
     monto = db.Column(db.Integer, nullable=False)
-    fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    fecha = db.Column(db.DateTime, nullable=False, default=ahora)
 
 
 class Socio(db.Model):
@@ -156,20 +157,20 @@ class Socio(db.Model):
     nombre = db.Column(db.String(100), nullable=False)
     capital = db.Column(db.Integer, nullable=False)
     porcentaje = db.Column(db.SmallInteger, nullable=False, default=50)
-    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    creado = db.Column(db.DateTime, nullable=False, default=ahora)
 
 
 class Gasto(db.Model):
     __tablename__ = "gastos"
 
     id = db.Column(db.Integer, primary_key=True)
-    fecha = db.Column(db.Date, nullable=False, default=date.today)
+    fecha = db.Column(db.Date, nullable=False, default=hoy)
     concepto = db.Column(db.String(120), nullable=False)
     categoria = db.Column(db.String(40), nullable=False)
     monto = db.Column(db.Integer, nullable=False)
     nota = db.Column(db.String(255))
     usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="SET NULL"))
-    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    creado = db.Column(db.DateTime, nullable=False, default=ahora)
     # Si es el pago de un lote de perfumes, aquí queda el lote (se crea desde la pantalla Lotes)
     lote_id = db.Column(db.Integer, db.ForeignKey("lotes.id"))
 
@@ -182,12 +183,12 @@ class Compra(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     perfume_id = db.Column(db.Integer, db.ForeignKey("perfumes.id"), nullable=False)
-    fecha = db.Column(db.Date, nullable=False, default=date.today)
+    fecha = db.Column(db.Date, nullable=False, default=hoy)
     ml_comprados = db.Column(db.Integer, nullable=False)
     ml_restantes = db.Column(db.Integer, nullable=False)
     costo_total = db.Column(db.Integer, nullable=False)
     nota = db.Column(db.String(255))
-    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    creado = db.Column(db.DateTime, nullable=False, default=ahora)
 
     perfume = db.relationship("Perfume")
 
@@ -222,7 +223,7 @@ class Resena(db.Model):
     perfume_id = db.Column(db.Integer, db.ForeignKey("perfumes.id", ondelete="CASCADE"))
     estrellas = db.Column(db.SmallInteger, nullable=False)
     comentario = db.Column(db.String(500), nullable=False)
-    fecha = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    fecha = db.Column(db.DateTime, nullable=False, default=ahora)
 
     usuario = db.relationship("Usuario")
     perfume = db.relationship("Perfume")
@@ -239,9 +240,9 @@ class Lote(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(100), nullable=False)
     # Desde esta fecha cuentan las ventas de sus perfumes
-    fecha = db.Column(db.Date, nullable=False, default=date.today)
+    fecha = db.Column(db.Date, nullable=False, default=hoy)
     costo = db.Column(db.Integer, nullable=False)
-    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    creado = db.Column(db.DateTime, nullable=False, default=ahora)
     # Intereses del crédito, en pesos (si fue en porcentaje, ya se calculó sobre el costo)
     interes = db.Column(db.Integer, nullable=False, default=0)
 
@@ -277,12 +278,12 @@ class Retiro(db.Model):
     __tablename__ = "retiros"
 
     id = db.Column(db.Integer, primary_key=True)
-    fecha = db.Column(db.Date, nullable=False, default=date.today)
+    fecha = db.Column(db.Date, nullable=False, default=hoy)
     # 1 = dueño 1, 2 = dueño 2
     dueno = db.Column(db.SmallInteger, nullable=False)
     monto = db.Column(db.Integer, nullable=False)
     nota = db.Column(db.String(255))
     usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id", ondelete="SET NULL"))
-    creado = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    creado = db.Column(db.DateTime, nullable=False, default=ahora)
 
     usuario = db.relationship("Usuario")

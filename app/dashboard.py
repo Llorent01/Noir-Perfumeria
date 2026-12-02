@@ -2,7 +2,7 @@ from datetime import date
 from flask import Blueprint, render_template, request
 from app import finanzas
 from app.auth import admin_requerido
-from app.utilidades import leer_fecha, respuesta_csv
+from app.utilidades import leer_fecha, respuesta_csv, hoy
 
 dashboard = Blueprint("dashboard", __name__, url_prefix="/admin")
 
@@ -27,7 +27,7 @@ def inicio():
         deudas=finanzas.mayores_deudas(5),
         ventas=finanzas.ultimas_ventas(5),
         movimientos=finanzas.movimientos()[:8],
-        hoy=date.today(),
+        hoy=hoy(),
     )
 
 
@@ -66,7 +66,7 @@ def historial_csv():
     filas.append(["", "", "", "Total ingresos", "", t["ingresos"]])
     filas.append(["", "", "", "Total gastos", "", -t["gastos"]])
     filas.append(["", "", "", "Balance", "", t["neto"]])
-    return respuesta_csv("historial_" + date.today().strftime("%Y%m%d") + ".csv",
+    return respuesta_csv("historial_" + hoy().strftime("%Y%m%d") + ".csv",
                          ["Fecha", "Tipo", "Categoría", "Concepto", "Detalle", "Monto"], filas)
 
 
@@ -76,5 +76,5 @@ def mensual_csv():
     filas = []
     for m in finanzas.resumen_mensual(12):
         filas.append([m["mes"], m["ventas"], m["vendido"], m["cobrado"], m["gastos"], m["resultado"]])
-    return respuesta_csv("resumen_mensual_" + date.today().strftime("%Y%m%d") + ".csv",
+    return respuesta_csv("resumen_mensual_" + hoy().strftime("%Y%m%d") + ".csv",
                          ["Mes", "Ventas", "Vendido", "Cobrado", "Gastos", "Resultado (cobrado - gastos)"], filas)

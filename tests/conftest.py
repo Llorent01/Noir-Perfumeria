@@ -1,4 +1,5 @@
 import os
+from app.utilidades import hoy
 import sys
 
 # La base de pruebas es SQLite en memoria: no toca tu MySQL.
@@ -130,7 +131,7 @@ def crear_venta(perfume, cliente="Ana", ml=5, cantidad=1, total=25000, abonos=()
 
 def crear_gasto(monto, concepto="Frascos", categoria="Envases y empaques", fecha=None):
     from datetime import date
-    gasto = Gasto(fecha=fecha or date.today(), concepto=concepto, categoria=categoria, monto=monto)
+    gasto = Gasto(fecha=fecha or hoy(), concepto=concepto, categoria=categoria, monto=monto)
     db.session.add(gasto)
     db.session.commit()
     return gasto

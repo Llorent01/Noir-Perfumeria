@@ -8,7 +8,7 @@ from app.database import db
 from app.finanzas import CATEGORIAS_GASTO
 from app.models import Gasto
 from app.seguridad import token_csrf, token_valido
-from app.utilidades import leer_fecha
+from app.utilidades import leer_fecha, hoy
 
 gastos = Blueprint("gastos", __name__, url_prefix="/admin/gastos")
 
@@ -61,7 +61,7 @@ def formulario(id):
         if gasto.lote_id:
             return redirect(url_for("lotes.detalle", id=gasto.lote_id))
 
-    d = {"fecha": date.today().isoformat(), "concepto": "", "categoria": CATEGORIAS_GASTO[0], "monto": "", "nota": ""}
+    d = {"fecha": hoy().isoformat(), "concepto": "", "categoria": CATEGORIAS_GASTO[0], "monto": "", "nota": ""}
     if gasto:
         d = {"fecha": gasto.fecha.isoformat(), "concepto": gasto.concepto, "categoria": gasto.categoria,
              "monto": gasto.monto, "nota": gasto.nota or ""}
@@ -83,7 +83,7 @@ def formulario(id):
             error = "Elige una categoría válida."
         elif fecha is None:
             error = "La fecha no es válida."
-        elif fecha > date.today():
+        elif fecha > hoy():
             error = "La fecha del gasto no puede ser futura."
         elif not (d["monto"].isdigit() and int(d["monto"]) > 0):
             error = "El monto debe ser un número entero mayor a 0."
@@ -107,7 +107,7 @@ def formulario(id):
                 error = "No se pudo guardar el gasto. Revisa los datos e intenta de nuevo."
 
     return render_template("admin_gasto_form.html", d=d, id=id, error=error, categorias=CATEGORIAS_GASTO,
-                           hoy=date.today().isoformat(), token=token_csrf())
+                           hoy=hoy().isoformat(), token=token_csrf())
 
 
 @gastos.route("/<int:id>/eliminar", methods=["POST"])

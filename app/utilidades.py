@@ -1,7 +1,21 @@
 import csv
 import io
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from flask import Response
+
+# Colombia está en UTC-5 todo el año (no tiene horario de verano).
+# El servidor de Vercel trabaja en UTC, por eso la hora se pide siempre desde aquí.
+ZONA_COLOMBIA = timezone(timedelta(hours=-5))
+
+
+def ahora():
+    # Fecha y hora actual de Colombia (sin zona, para guardarla en la base)
+    return datetime.now(ZONA_COLOMBIA).replace(tzinfo=None)
+
+
+def hoy():
+    # Fecha de hoy en Colombia
+    return ahora().date()
 
 
 def leer_fecha(texto):

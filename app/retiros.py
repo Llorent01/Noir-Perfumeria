@@ -8,7 +8,7 @@ from app.lotes import calcular as calcular_lote
 from app.socio import calcular as calcular_socio
 from app.models import Lote, Socio, Retiro
 from app.seguridad import token_csrf, token_valido
-from app.utilidades import leer_fecha
+from app.utilidades import leer_fecha, hoy
 
 retiros = Blueprint("retiros", __name__, url_prefix="/admin/retiros")
 
@@ -54,7 +54,7 @@ def cuentas():
 def inicio():
     c = cuentas()
     disponible = {f["dueno"]: f["disponible"] for f in c["filas"]}
-    d = {"dueno": "1", "monto": "", "fecha": date.today().isoformat(), "nota": ""}
+    d = {"dueno": "1", "monto": "", "fecha": hoy().isoformat(), "nota": ""}
     error = ""
 
     if request.method == "POST":
@@ -69,7 +69,7 @@ def inicio():
             error = "El monto debe ser un número entero mayor a 0."
         elif int(d["monto"]) > disponible[int(d["dueno"])]:
             error = "No puede retirar más de lo que tiene disponible."
-        elif fecha is None or fecha > date.today():
+        elif fecha is None or fecha > hoy():
             error = "La fecha no es válida."
         elif len(d["nota"]) > 255:
             error = "La nota es demasiado larga (máximo 255 caracteres)."
@@ -84,7 +84,7 @@ def inicio():
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
     historial = Retiro.query.order_by(Retiro.fecha.desc(), Retiro.id.desc()).all()
     return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=NOMBRES,
-                           mensaje=mensaje, tipo=tipo, hoy=date.today().isoformat(), token=token_csrf(),
+                           mensaje=mensaje, tipo=tipo, hoy=hoy().isoformat(), token=token_csrf(),
                            total_retirado=sum(r.monto for r in historial))
 
 

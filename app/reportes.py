@@ -5,7 +5,7 @@ from app import finanzas
 from app.auth import admin_requerido
 from app.database import db
 from app.models import Pedido, DetallePedido, Perfume
-from app.utilidades import leer_fecha, respuesta_csv
+from app.utilidades import leer_fecha, respuesta_csv, hoy
 
 reportes = Blueprint("reportes", __name__, url_prefix="/admin/reportes")
 
@@ -143,6 +143,6 @@ def exportar():
     salida.append([])
     salida.append(["", "", "", "", "", "", "Total (" + str(t["ventas"]) + " ventas)", sum(r["subtotal"] for r in filas),
                    sum(r["descuento"] for r in filas), t["vendido"], sum(r["costo"] for r in filas), t["abonado"], t["por_cobrar"]])
-    return respuesta_csv("reporte_ventas_" + date.today().strftime("%Y%m%d") + ".csv",
+    return respuesta_csv("reporte_ventas_" + hoy().strftime("%Y%m%d") + ".csv",
                          ["Venta", "Fecha", "Cliente", "Perfume", "Marca", "Presentación (ML)", "Cantidad",
                           "Subtotal", "Descuento", "Total", "Costo", "Abonado", "Debe"], salida)

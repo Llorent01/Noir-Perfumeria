@@ -5,7 +5,7 @@ from app.auth import admin_requerido
 from app.database import db
 from app.models import Lote, LotePerfume, Perfume, Pedido, DetallePedido, Gasto
 from app.seguridad import token_csrf, token_valido
-from app.utilidades import leer_fecha
+from app.utilidades import leer_fecha, hoy
 
 lotes = Blueprint("lotes", __name__, url_prefix="/admin/lotes")
 
@@ -124,7 +124,7 @@ def detalle(id, error="", mensaje=""):
     sueltos = (Gasto.query.filter(Gasto.categoria == "Compra de perfumes", Gasto.lote_id.is_(None))
                .order_by(Gasto.fecha.desc(), Gasto.id.desc()).all())
     return render_template("admin_lote.html", lote=lote, r=calcular(lote), mensaje=mensaje, tipo=tipo,
-                           error=error, sueltos=sueltos, hoy=date.today().isoformat(), token=token_csrf())
+                           error=error, sueltos=sueltos, hoy=hoy().isoformat(), token=token_csrf())
 
 
 @lotes.route("/nuevo", methods=["GET", "POST"], defaults={"id": 0})
@@ -137,7 +137,7 @@ def formulario(id):
         if lote is None:
             abort(404)
 
-    d = {"nombre": "", "fecha": date.today().isoformat(), "costo": "", "interes_tipo": "ninguno", "interes_valor": "", "pagado": "", "perfumes": []}
+    d = {"nombre": "", "fecha": hoy().isoformat(), "costo": "", "interes_tipo": "ninguno", "interes_valor": "", "pagado": "", "perfumes": []}
     if lote:
         d = {"nombre": lote.nombre, "fecha": lote.fecha.isoformat(), "costo": lote.costo,
              "interes_tipo": "fijo" if lote.interes else "ninguno", "interes_valor": lote.interes or "",
@@ -212,7 +212,7 @@ def formulario(id):
                     lote.items.append(LotePerfume(perfume_id=x))
             # Si ya se pagó algo (o todo) al comprar, queda como pago del lote y como gasto
             if id == 0 and d["pagado"].isdigit() and int(d["pagado"]) > 0:
-                db.session.add(Gasto(fecha=min(fecha, date.today()), concepto="Pago de " + lote.nombre,
+                db.session.add(Gasto(fecha=min(fecha, hoy()), concepto="Pago de " + lote.nombre,
                                      categoria="Compra de perfumes", monto=int(d["pagado"]),
                                      nota="Pagado al registrar el lote", usuario_id=current_user.id, lote=lote))
             db.session.commit()
@@ -223,7 +223,7 @@ def formulario(id):
     for item in LotePerfume.query.filter(LotePerfume.lote_id != id).all():
         en_otros.setdefault(item.perfume_id, []).append(item.lote.nombre)
     return render_template("admin_lote_form.html", d=d, id=id, error=error, disponibles=disponibles, en_otros=en_otros,
-                           hoy=date.today().isoformat(), token=token_csrf())
+                           hoy=hoy().isoformat(), token=token_csrf())
 
 
 @lotes.route("/<int:id>/pago", methods=["POST"])
@@ -243,7 +243,7 @@ def nuevo_pago(id):
     error = ""
     if not (monto.isdigit() and int(monto) > 0):
         error = "El pago debe ser un número entero mayor a 0."
-    elif fecha is None or fecha > date.today():
+    elif fecha is None or fecha > hoy():
         error = "La fecha del pago no es válida."
     elif int(monto) > debe:
         error = "El pago no puede ser mayor a lo que se debe del lote."

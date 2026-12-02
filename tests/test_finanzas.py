@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from app.utilidades import ahora
 from conftest import crear_venta, crear_gasto
 from app import finanzas
 from app.utilidades import pesos
@@ -106,7 +107,7 @@ def test_grafico_mensual(app, perfume):
 
 
 def test_grafico_mes_anterior(app, perfume):
-    hace_un_mes = datetime.now().replace(day=1) - timedelta(days=5)
+    hace_un_mes = ahora().replace(day=1) - timedelta(days=5)
     crear_venta(perfume, total=1000, abonos=[1000], fecha=hace_un_mes)
     g = finanzas.grafico_mensual(6)
     assert g["barras"][-2]["ingresos"] == 1000 and g["barras"][-1]["ingresos"] == 0

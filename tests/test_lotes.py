@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from app.utilidades import ahora, hoy
 from conftest import TOKEN, crear_venta, crear_gasto
 from app.database import db
 from app.models import Lote, LotePerfume, Gasto, Socio
@@ -7,7 +8,7 @@ from app import finanzas
 
 
 def crear_lote(perfumes, costo=563000, nombre="Lote 1", fecha=None):
-    lote = Lote(nombre=nombre, costo=costo, fecha=fecha or date.today() - timedelta(days=60))
+    lote = Lote(nombre=nombre, costo=costo, fecha=fecha or hoy() - timedelta(days=60))
     lote.items = [LotePerfume(perfume_id=p.id) for p in perfumes]
     db.session.add(lote)
     db.session.commit()
@@ -16,7 +17,7 @@ def crear_lote(perfumes, costo=563000, nombre="Lote 1", fecha=None):
 
 def pagar(cliente, lote, monto):
     return cliente.post(f"/admin/lotes/{lote.id}/pago",
-                        data={"token": TOKEN, "monto": str(monto), "fecha": date.today().isoformat()})
+                        data={"token": TOKEN, "monto": str(monto), "fecha": hoy().isoformat()})
 
 
 def test_crear_lote_desde_el_formulario(admin_cliente, perfume, perfume2):
@@ -61,7 +62,7 @@ def test_el_ejemplo_del_lote_1_563k_con_100k_de_ganancia(app, perfume, perfume2)
 def test_lo_recuperado_y_lo_pagado_son_cuentas_separadas(app, perfume):
     lote = crear_lote([perfume], costo=300000)
     crear_venta(perfume, total=300000, abonos=(300000,))
-    g = Gasto(fecha=date.today(), concepto="Pago", categoria="Compra de perfumes", monto=100000, lote_id=lote.id)
+    g = Gasto(fecha=hoy(), concepto="Pago", categoria="Compra de perfumes", monto=100000, lote_id=lote.id)
     db.session.add(g)
     db.session.commit()
     r = calcular(lote)
@@ -77,18 +78,18 @@ def test_solo_cuenta_lo_cobrado_no_lo_vendido(app, perfume):
 
 
 def test_ventas_anteriores_a_la_fecha_del_lote_no_cuentan(app, perfume):
-    lote = crear_lote([perfume], costo=100000, fecha=date.today())
-    crear_venta(perfume, total=50000, abonos=(50000,), fecha=datetime.now() - timedelta(days=10))
+    lote = crear_lote([perfume], costo=100000, fecha=hoy())
+    crear_venta(perfume, total=50000, abonos=(50000,), fecha=ahora() - timedelta(days=10))
     crear_venta(perfume, total=70000, abonos=(70000,))
     assert calcular(lote)["cobrado"] == 70000
 
 
 def test_perfume_repetido_cada_venta_cuenta_para_su_lote_mas_reciente(app, perfume):
-    hoy = date.today()
-    lote1 = crear_lote([perfume], 100000, "Lote 1", hoy - timedelta(days=40))
-    lote3 = crear_lote([perfume], 100000, "Lote 3", hoy - timedelta(days=10))
-    crear_venta(perfume, total=30000, abonos=(30000,), fecha=datetime.now() - timedelta(days=20))
-    crear_venta(perfume, total=45000, abonos=(45000,), fecha=datetime.now() - timedelta(days=5))
+    dia = hoy()
+    lote1 = crear_lote([perfume], 100000, "Lote 1", dia - timedelta(days=40))
+    lote3 = crear_lote([perfume], 100000, "Lote 3", dia - timedelta(days=10))
+    crear_venta(perfume, total=30000, abonos=(30000,), fecha=ahora() - timedelta(days=20))
+    crear_venta(perfume, total=45000, abonos=(45000,), fecha=ahora() - timedelta(days=5))
     assert calcular(lote1)["cobrado"] == 30000
     assert calcular(lote3)["cobrado"] == 45000
 
@@ -174,7 +175,7 @@ def test_dashboard_muestra_el_resumen_de_lotes(admin_cliente, perfume):
 
 
 def test_pagado_al_registrar_crea_el_pago(admin_cliente, perfume):
-    datos = {"token": TOKEN, "nombre": "Lote 2", "fecha": date.today().isoformat(), "costo": "300000",
+    datos = {"token": TOKEN, "nombre": "Lote 2", "fecha": hoy().isoformat(), "costo": "300000",
              "pagado": "300000", "perfumes": [str(perfume.id)]}
     assert admin_cliente.post("/admin/lotes/nuevo", data=datos).status_code == 302
     lote = Lote.query.one()
@@ -183,7 +184,7 @@ def test_pagado_al_registrar_crea_el_pago(admin_cliente, perfume):
 
 
 def test_a_credito_no_crea_pago_y_no_deja_pagar_de_mas(admin_cliente, perfume):
-    base = {"token": TOKEN, "nombre": "Lote 2", "fecha": date.today().isoformat(), "costo": "300000", "perfumes": [str(perfume.id)]}
+    base = {"token": TOKEN, "nombre": "Lote 2", "fecha": hoy().isoformat(), "costo": "300000", "perfumes": [str(perfume.id)]}
     r = admin_cliente.post("/admin/lotes/nuevo", data={**base, "pagado": "400000"})
     assert r.status_code == 200 and Lote.query.count() == 0
     admin_cliente.post("/admin/lotes/nuevo", data={**base, "pagado": "0"})
@@ -215,7 +216,7 @@ def test_editar_lote_quita_y_agrega_perfumes(admin_cliente, perfume, perfume2):
 
 
 def guardar_lote(cliente, perfume, **extra):
-    datos = {"token": TOKEN, "nombre": "Lote 2", "fecha": date.today().isoformat(), "costo": "500000",
+    datos = {"token": TOKEN, "nombre": "Lote 2", "fecha": hoy().isoformat(), "costo": "500000",
              "perfumes": [str(perfume.id)], **extra}
     return cliente.post("/admin/lotes/nuevo", data=datos)
 
@@ -284,3 +285,11 @@ def test_instagram_del_pie_de_pagina(cliente):
     html = cliente.get("/").get_data(as_text=True)
     assert 'href="https://www.instagram.com/noir_perfumeriacerete' in html
     assert 'noopener' in html
+
+
+def test_la_hora_de_la_pagina_es_la_de_colombia():
+    from datetime import datetime, timezone
+    utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    diferencia = (utc - ahora()).total_seconds()
+    assert 5 * 3600 - 5 < diferencia < 5 * 3600 + 5
+    assert hoy() == ahora().date()

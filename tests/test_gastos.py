@@ -1,11 +1,12 @@
 from datetime import date, timedelta
+from app.utilidades import hoy
 from conftest import TOKEN, crear_gasto
 from app.database import db
 from app.models import Gasto
 
 
 def gasto(**cambios):
-    datos = {"token": TOKEN, "fecha": date.today().isoformat(), "concepto": "Frascos de vidrio",
+    datos = {"token": TOKEN, "fecha": hoy().isoformat(), "concepto": "Frascos de vidrio",
              "categoria": "Envases y empaques", "monto": "35000", "nota": "Pedido a proveedor"}
     datos.update(cambios)
     return datos
@@ -19,7 +20,7 @@ def test_registrar_gasto(admin_cliente, admin):
 
 
 def test_validaciones_de_gasto(admin_cliente):
-    manana = (date.today() + timedelta(days=1)).isoformat()
+    manana = (hoy() + timedelta(days=1)).isoformat()
     casos = [({"concepto": ""}, "en qué se gastó"), ({"monto": "0"}, "mayor a 0"), ({"monto": "-4"}, "mayor a 0"),
              ({"monto": "12.5"}, "mayor a 0"), ({"categoria": "Lujos"}, "categoría"), ({"fecha": manana}, "futura"),
              ({"fecha": "basura"}, "fecha no es válida"), ({"concepto": "x" * 121}, "demasiado largo")]

@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func, desc
 from app.database import db
 from app.models import Pedido, Abono, Gasto, DetallePedido, Perfume, Retiro
+from app.utilidades import ahora, hoy
 
 CATEGORIAS_GASTO = [
     "Compra de perfumes",
@@ -29,9 +30,9 @@ def _entero(valor):
     return int(valor or 0)
 
 
-def inicio_de_mes(hoy=None):
-    hoy = hoy or date.today()
-    return datetime(hoy.year, hoy.month, 1)
+def inicio_de_mes(dia=None):
+    dia = dia or hoy()
+    return datetime(dia.year, dia.month, 1)
 
 
 def resumen():
@@ -154,9 +155,9 @@ def valor_corto(valor):
 
 def grafico_mensual(cantidad=6):
     """Ingresos cobrados contra gastos de los últimos meses, ya calculado como barras SVG."""
-    hoy = date.today()
+    dia = hoy()
     meses = []
-    anio, mes = hoy.year, hoy.month
+    anio, mes = dia.year, dia.month
     for _ in range(cantidad):
         meses.append((anio, mes))
         mes -= 1
@@ -208,9 +209,9 @@ def grafico_mensual(cantidad=6):
 
 def lista_de_meses(cantidad):
     # Los últimos meses, del más reciente al más antiguo, como (año, mes)
-    hoy = date.today()
+    dia = hoy()
     meses = []
-    anio, mes = hoy.year, hoy.month
+    anio, mes = dia.year, dia.month
     for _ in range(cantidad):
         meses.append((anio, mes))
         mes -= 1
@@ -260,13 +261,13 @@ def comparativo(filas):
     """Este mes frente al mes anterior, a partir de resumen_mensual()."""
     if len(filas) < 2:
         return []
-    ahora, antes = filas[0], filas[1]
+    este_mes, antes = filas[0], filas[1]
     # En gastos, subir es malo: por eso cada fila dice si "subir es bueno"
     items = [("Vendido", "vendido", True), ("Cobrado", "cobrado", True), ("Gastos", "gastos", False)]
     resultado = []
     for titulo, campo, subir_es_bueno in items:
-        c = cambio(ahora[campo], antes[campo])
-        resultado.append({"titulo": titulo, "actual": ahora[campo], "anterior": antes[campo],
+        c = cambio(este_mes[campo], antes[campo])
+        resultado.append({"titulo": titulo, "actual": este_mes[campo], "anterior": antes[campo],
                           "cambio": c, "bueno": (c is None) or ((c >= 0) == subir_es_bueno)})
     return resultado
 
@@ -278,7 +279,7 @@ DIAS_MAS_VENDIDOS = 30
 
 def ranking_ventas(dias=DIAS_MAS_VENDIDOS):
     """Perfumes del catálogo ordenados por unidades vendidas en los últimos días: [(id, unidades)]."""
-    desde = datetime.now() - timedelta(days=dias)
+    desde = ahora() - timedelta(days=dias)
     filas = (db.session.query(DetallePedido.perfume_id, func.sum(DetallePedido.cantidad).label("unidades"))
              .join(Pedido, DetallePedido.pedido_id == Pedido.id)
              .join(Perfume, DetallePedido.perfume_id == Perfume.id)
