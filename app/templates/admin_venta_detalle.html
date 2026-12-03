@@ -32,6 +32,23 @@
   {% if mensaje %}<div class="adm-msg ok">{{ mensaje }}</div>{% endif %}
   {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
 
+  <section class="adm-card">
+    <h2>Fecha de la venta</h2>
+    <p class="adm-card-sub">Si la registraste otro día, cámbiala aquí. Los abonos hechos ese mismo día se mueven con ella.</p>
+    <form class="form-validar" method="post" action="{{ url_for('ventas.cambiar_fecha', id=p.id) }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="adm-fields">
+        <div class="field">
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" name="fecha" value="{{ p.fecha.date().isoformat() }}" max="{{ hoy }}" required>
+        </div>
+      </div>
+      <div class="adm-form-actions">
+        <button type="submit" class="btn btn-primary">Cambiar fecha</button>
+      </div>
+    </form>
+  </section>
+
   {% if p.debe > 0 %}
   <section class="adm-card">
     <h2>Registrar abono</h2>

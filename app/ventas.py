@@ -5,6 +5,8 @@ from app.auth import admin_requerido
 from app.database import db
 from app.models import Perfume, Pedido, DetallePedido, Abono
 from app.inventario import devolver_stock
+from app.utilidades import leer_fecha, hoy
+from datetime import datetime
 
 ventas = Blueprint("ventas", __name__, url_prefix="/admin/ventas")
 
@@ -233,7 +235,7 @@ def nueva():
 
 def mostrar_detalle(pedido, error="", mensaje=""):
     return render_template("admin_venta_detalle.html", p=pedido, error=error,
-                           mensaje=mensaje, token=token_csrf())
+                           mensaje=mensaje, hoy=hoy().isoformat(), token=token_csrf())
 
 
 @ventas.route("/<int:id>")
@@ -242,8 +244,29 @@ def detalle(id):
     pedido = db.session.get(Pedido, id)
     if pedido is None:
         abort(404)
-    mensajes = {"abono": "Abono registrado.", "abonoeliminado": "Abono eliminado."}
+    mensajes = {"abono": "Abono registrado.", "abonoeliminado": "Abono eliminado.", "fecha": "Fecha cambiada."}
     return mostrar_detalle(pedido, mensaje=mensajes.get(request.args.get("msg"), ""))
+
+
+@ventas.route("/<int:id>/fecha", methods=["POST"])
+@admin_requerido
+def cambiar_fecha(id):
+    if not token_valido():
+        return redirect(url_for("ventas.lista", msg="error"))
+    pedido = db.session.get(Pedido, id)
+    if pedido is None:
+        abort(404)
+    nueva_fecha = leer_fecha(request.form.get("fecha", ""))
+    if nueva_fecha is None or nueva_fecha > hoy():
+        return mostrar_detalle(pedido, error="Escribe una fecha válida que no sea futura.")
+    # Se conserva la hora. Los abonos que se hicieron el mismo día de la venta se mueven con ella.
+    antes = pedido.fecha.date()
+    for abono in pedido.abonos:
+        if abono.fecha.date() == antes:
+            abono.fecha = datetime.combine(nueva_fecha, abono.fecha.time())
+    pedido.fecha = datetime.combine(nueva_fecha, pedido.fecha.time())
+    db.session.commit()
+    return redirect(url_for("ventas.detalle", id=id, msg="fecha"))
 
 
 @ventas.route("/<int:id>/abono", methods=["POST"])

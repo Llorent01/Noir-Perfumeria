@@ -90,3 +90,23 @@ def test_lista_busqueda_y_filtro_de_deuda(admin_cliente, perfume):
 def test_sin_token_no_cambia_nada(admin_cliente, perfume):
     admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, token="falso"))
     assert Pedido.query.count() == 0
+
+
+def test_cambiar_fecha_de_la_venta_mueve_los_abonos_del_mismo_dia(admin_cliente, perfume):
+    from datetime import date
+    p = crear_venta(perfume, total=50000, abonos=[10000])
+    admin_cliente.post(f"/admin/ventas/{p.id}/abono", data={"token": TOKEN, "monto": "5000"})
+    r = admin_cliente.post(f"/admin/ventas/{p.id}/fecha", data={"token": TOKEN, "fecha": "2026-11-20"})
+    assert "msg=fecha" in r.headers["Location"]
+    db.session.refresh(p)
+    assert p.fecha.date() == date(2026, 11, 20)
+    assert all(a.fecha.date() == date(2026, 11, 20) for a in p.abonos)
+
+
+def test_fecha_invalida_o_futura_no_cambia(admin_cliente, perfume):
+    p = crear_venta(perfume)
+    antes = p.fecha
+    for f in ["", "x", "2099-01-01"]:
+        assert "fecha válida" in admin_cliente.post(f"/admin/ventas/{p.id}/fecha", data={"token": TOKEN, "fecha": f}).get_data(as_text=True)
+    db.session.refresh(p)
+    assert p.fecha == antes
