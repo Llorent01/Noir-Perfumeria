@@ -152,12 +152,24 @@ def revisar_linea(l, una_sola, subtotal):
     return "", linea
 
 
+def nombre_venta_local():
+    # Sigue la numeración de las ventas del local: "Venta #8 (Local)" -> "Venta #9 (Local)"
+    mayor = 0
+    for p in Pedido.query.filter(Pedido.cliente_nombre.like("Venta #%(Local)")).all():
+        numero = p.cliente_nombre[len("Venta #"):].split(" ")[0]
+        if numero.isdigit():
+            mayor = max(mayor, int(numero))
+    return "Venta #" + str(mayor + 1) + " (Local)"
+
+
 @ventas.route("/nueva", methods=["GET", "POST"])
 @admin_requerido
 def nueva():
     d = {"cliente": "", "subtotal": "", "descuento_tipo": "ninguno", "descuento_valor": "", "abono": "",
          "lineas": [linea_vacia()]}
     error = ""
+    if request.method == "GET" and request.args.get("local") == "1":
+        d["cliente"] = nombre_venta_local()
 
     if request.method == "POST":
         if not token_valido():

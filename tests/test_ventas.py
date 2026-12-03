@@ -110,3 +110,14 @@ def test_fecha_invalida_o_futura_no_cambia(admin_cliente, perfume):
         assert "fecha válida" in admin_cliente.post(f"/admin/ventas/{p.id}/fecha", data={"token": TOKEN, "fecha": f}).get_data(as_text=True)
     db.session.refresh(p)
     assert p.fecha == antes
+
+
+def test_venta_del_local_sigue_la_numeracion(admin_cliente, perfume):
+    html = admin_cliente.get("/admin/ventas/nueva?local=1").get_data(as_text=True)
+    assert "Venta #1 (Local)" in html
+    crear_venta(perfume, cliente="Venta #8 (Local)")
+    crear_venta(perfume, cliente="Venta #3 (Local)")
+    crear_venta(perfume, cliente="Ana")
+    html = admin_cliente.get("/admin/ventas/nueva?local=1").get_data(as_text=True)
+    assert "Venta #9 (Local)" in html
+    assert "Venta #9" not in admin_cliente.get("/admin/ventas/nueva").get_data(as_text=True)

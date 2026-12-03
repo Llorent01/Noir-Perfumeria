@@ -38,6 +38,7 @@
       <a href="{{ url_for('ventas.lista', buscar=buscar, estado='deuda') }}" class="btn btn-outline">Solo con deuda</a>
     {% endif %}
     <span class="adm-count" id="contador">{{ pedidos|length }} {{ "venta" if pedidos|length == 1 else "ventas" }}</span>
+    <a href="{{ url_for('ventas.nueva', local=1) }}" class="btn btn-outline">Venta del local</a>
     <a href="{{ url_for('ventas.nueva') }}" class="btn btn-primary">Registrar venta</a>
   </div>
 
