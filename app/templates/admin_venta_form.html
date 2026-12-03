@@ -8,75 +8,100 @@
     <div>
       <span class="eyebrow">Nueva venta</span>
       <h1>Registrar venta</h1>
-      <p>Anota el cliente, el perfume, el precio y cuánto pagó. Si pagó menos del total, la diferencia queda como deuda y podrás registrar abonos después.</p>
+      <p>Anota el cliente, uno o varios decants, el precio y cuánto pagó. Si pagó menos del total, la diferencia queda como deuda y podrás registrar abonos después.</p>
     </div>
   </div>
 
   <form class="form-validar" method="post" action="{{ url_for('ventas.nueva') }}">
     <input type="hidden" name="token" value="{{ token }}">
 
+{% macro linea(l, n) %}
+      <div class="adm-linea" data-linea>
+        <div class="adm-linea-cab">
+          <strong class="adm-linea-titulo">Decant {{ n }}</strong>
+          <button type="button" class="btn btn-outline" data-quitar>Quitar</button>
+        </div>
+        <div class="adm-fields">
+          <div class="field full">
+            <label>Perfume</label>
+            <select data-f="perfume_id" name="perfume_id" required>
+              <option value="">Elige un perfume…</option>
+              <option value="otro" {% if l.perfume_id == "otro" %}selected{% endif %}>Otro perfume (que no está en el catálogo)</option>
+              {% for p in perfumes %}
+                <option value="{{ p.id }}" {% if l.perfume_id == p.id|string %}selected{% endif %}>{{ p.nombre }} — {{ p.marca }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field full" data-bloque="otro" hidden>
+            <div class="adm-fields" style="margin:0;">
+              <div class="field">
+                <label>Nombre del perfume</label>
+                <input type="text" data-f="perfume_otro" name="perfume_otro" maxlength="100" value="{{ l.perfume_otro }}" required>
+              </div>
+              <div class="field">
+                <label>Marca</label>
+                <input type="text" data-f="marca_otro" name="marca_otro" maxlength="60" value="{{ l.marca_otro }}">
+              </div>
+              <div class="field">
+                <label>Costo del producto vendido (opcional)</label>
+                <div class="adm-money"><span>$</span><input type="number" data-f="costo_otro" name="costo_otro" min="0" step="1" value="{{ l.costo_otro }}"></div>
+              </div>
+            </div>
+            <p class="adm-hint">Este perfume no se agrega al catálogo; solo queda guardado en la venta y en los reportes.</p>
+          </div>
+
+          <div class="field">
+            <label>Presentación</label>
+            <select data-f="presentacion" name="presentacion">
+              {% for m in [5, 10] %}
+                <option value="{{ m }}" {% if l.presentacion == m|string %}selected{% endif %}>{{ m }} ML</option>
+              {% endfor %}
+              <option value="frasco" {% if l.presentacion == "frasco" or l.presentacion == "100" %}selected{% endif %}>Frasco completo</option>
+              <option value="personalizada" {% if l.presentacion == "personalizada" %}selected{% endif %}>Presentación personalizada</option>
+            </select>
+          </div>
+          <div class="field" data-bloque="ml" hidden>
+            <label>ML de la presentación</label>
+            <input type="number" data-f="ml_personalizado" name="ml_personalizado" min="1" max="1000" step="1" value="{{ l.ml_personalizado }}" required>
+          </div>
+          <div class="field">
+            <label>Cantidad</label>
+            <input type="number" data-f="cantidad" name="cantidad" min="1" step="1" value="{{ l.cantidad }}" required>
+          </div>
+          <div class="field" data-bloque="precio">
+            <label>Precio de lista de esta línea</label>
+            <div class="adm-money"><span>$</span><input type="number" data-f="precio_linea" name="precio_linea" min="1" step="1" value="{{ l.precio_linea }}"></div>
+          </div>
+        </div>
+      </div>
+{% endmacro %}
+
     <section class="adm-card">
-      <h2>Perfume y presentación</h2>
+      <h2>Cliente</h2>
       <div class="adm-fields">
         <div class="field full">
           <label for="cliente">Nombre del cliente</label>
           <input type="text" id="cliente" name="cliente" value="{{ d.cliente }}" required>
         </div>
-        <div class="field full">
-          <label for="perfume_id">Perfume</label>
-          <select id="perfume_id" name="perfume_id" required>
-            <option value="">Elige un perfume…</option>
-            <option value="otro" {% if d.perfume_id == "otro" %}selected{% endif %}>Otro perfume (que no está en el catálogo)</option>
-            {% for p in perfumes %}
-              <option value="{{ p.id }}" {% if d.perfume_id == p.id|string %}selected{% endif %}>{{ p.nombre }} — {{ p.marca }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="field full" id="bloqueOtro" hidden>
-          <div class="adm-fields" style="margin:0;">
-            <div class="field">
-              <label for="perfume_otro">Nombre del perfume</label>
-              <input type="text" id="perfume_otro" name="perfume_otro" maxlength="100" value="{{ d.perfume_otro }}" required>
-            </div>
-            <div class="field">
-              <label for="marca_otro">Marca</label>
-              <input type="text" id="marca_otro" name="marca_otro" maxlength="60" value="{{ d.marca_otro }}">
-            </div>
-            <div class="field">
-              <label for="costo_otro">Costo del producto vendido (opcional)</label>
-              <div class="adm-money"><span>$</span><input type="number" id="costo_otro" name="costo_otro" min="0" step="1" value="{{ d.costo_otro }}"></div>
-            </div>
-          </div>
-          <p class="adm-hint">Este perfume no se agrega al catálogo; solo queda guardado en la venta y en los reportes.</p>
-        </div>
-
-        <div class="field">
-          <label for="presentacion">Presentación</label>
-          <select id="presentacion" name="presentacion">
-            {% for m in [5, 10] %}
-              <option value="{{ m }}" {% if d.presentacion == m|string %}selected{% endif %}>{{ m }} ML</option>
-            {% endfor %}
-            <option value="frasco" {% if d.presentacion == "frasco" or d.presentacion == "100" %}selected{% endif %}>Frasco completo</option>
-            <option value="personalizada" {% if d.presentacion == "personalizada" %}selected{% endif %}>Presentación personalizada</option>
-          </select>
-        </div>
-        <div class="field" id="bloqueMl" hidden>
-          <label for="ml_personalizado">ML de la presentación</label>
-          <input type="number" id="ml_personalizado" name="ml_personalizado" min="1" max="1000" step="1" value="{{ d.ml_personalizado }}" required>
-        </div>
-        <div class="field">
-          <label for="cantidad">Cantidad</label>
-          <input type="number" id="cantidad" name="cantidad" min="1" step="1" value="{{ d.cantidad }}" required>
-        </div>
       </div>
     </section>
+
+    <section class="adm-card">
+      <h2>Decants de la venta</h2>
+      <p class="adm-hint">Si es una promoción (por ejemplo 3 decants de 5 ML), agrega una línea por cada perfume y abajo escribe el precio de la promoción. El precio de lista de cada línea solo sirve para repartir la venta entre los perfumes.</p>
+      <div id="lineas">
+        {% for l in d.lineas %}{{ linea(l, loop.index) }}{% endfor %}
+      </div>
+      <button type="button" class="btn btn-outline" id="agregarLinea">+ Agregar otro decant</button>
+    </section>
+    <template id="plantillaLinea">{{ linea(vacia, 0) }}</template>
 
     <section class="adm-card">
       <h2>Precio y descuento</h2>
       <div class="adm-fields">
         <div class="field">
-          <label for="subtotal">Precio de venta (subtotal)</label>
+          <label for="subtotal">Precio de venta (subtotal o precio de la promoción)</label>
           <div class="adm-money"><span>$</span><input type="number" id="subtotal" name="subtotal" min="1" step="1" value="{{ d.subtotal }}" required></div>
           <p class="adm-hint" id="textoPorMl"></p>
         </div>
@@ -134,10 +159,7 @@ var frascos = {{ frascos|tojson }};
 var subtotalTocado = {{ "true" if d.subtotal else "false" }};
 var abonoTocado = {{ "true" if d.abono else "false" }};
 
-var campoPerfume = document.getElementById("perfume_id");
-var campoPresentacion = document.getElementById("presentacion");
-var campoMl = document.getElementById("ml_personalizado");
-var campoCantidad = document.getElementById("cantidad");
+var contenedor = document.getElementById("lineas");
 var campoSubtotal = document.getElementById("subtotal");
 var campoTipo = document.getElementById("descuento_tipo");
 var campoValor = document.getElementById("descuento_valor");
@@ -153,15 +175,32 @@ function pesos(n) {
   return "$" + Math.round(n).toLocaleString("es-CO");
 }
 
-// ML de la presentación elegida (el frasco completo depende del perfume: 100, 75, etc.)
-function mlPresentacion() {
-  if (campoPresentacion.value === "personalizada") { return Number(campoMl.value) || 0; }
-  if (campoPresentacion.value === "frasco") { return frascos[campoPerfume.value] || 0; }
-  return Number(campoPresentacion.value) || 0;
+function campoDe(fila, nombre) {
+  return fila.querySelector('[data-f="' + nombre + '"]');
 }
 
-function mlVendidos() {
-  return mlPresentacion() * (Number(campoCantidad.value) || 0);
+function filas() {
+  return Array.prototype.slice.call(contenedor.querySelectorAll("[data-linea]"));
+}
+
+// La primera línea usa los nombres normales y las demás perfume_id-1, perfume_id-2...
+function renumerar() {
+  var todas = filas();
+  todas.forEach(function (fila, i) {
+    fila.querySelectorAll("[data-f]").forEach(function (c) {
+      c.name = c.dataset.f + (i === 0 ? "" : "-" + i);
+    });
+    fila.querySelector(".adm-linea-titulo").textContent = "Decant " + (i + 1);
+    fila.querySelector("[data-quitar]").hidden = todas.length === 1;
+  });
+}
+
+// ML de la presentación elegida (el frasco completo depende del perfume: 100, 75, etc.)
+function mlPresentacion(fila) {
+  var pres = campoDe(fila, "presentacion").value;
+  if (pres === "personalizada") { return Number(campoDe(fila, "ml_personalizado").value) || 0; }
+  if (pres === "frasco") { return frascos[campoDe(fila, "perfume_id").value] || 0; }
+  return Number(pres) || 0;
 }
 
 function calcularDescuento(subtotal) {
@@ -175,11 +214,40 @@ function calcularDescuento(subtotal) {
   return 0;
 }
 
+function actualizarFila(fila) {
+  var perfume = campoDe(fila, "perfume_id");
+  var pres = campoDe(fila, "presentacion");
+  var cantidad = campoDe(fila, "cantidad");
+  var precio = campoDe(fila, "precio_linea");
+  var esOtro = perfume.value === "otro";
+
+  mostrarBloque(fila.querySelector('[data-bloque="otro"]'),
+    [campoDe(fila, "perfume_otro"), campoDe(fila, "marca_otro"), campoDe(fila, "costo_otro")], esOtro);
+  mostrarBloque(fila.querySelector('[data-bloque="ml"]'), [campoDe(fila, "ml_personalizado")], pres.value === "personalizada");
+
+  // El texto de la opción muestra los ML reales del frasco de ese perfume
+  var opcionFrasco = pres.querySelector('option[value="frasco"]');
+  var mlFrasco = frascos[perfume.value];
+  opcionFrasco.textContent = mlFrasco ? "Frasco completo (" + mlFrasco + " ML)" : "Frasco completo";
+
+  // Sugerir el precio de lista cuando el perfume y la presentación lo tienen
+  var lista = precios[perfume.value];
+  var ml = mlPresentacion(fila);
+  if (fila.dataset.precioTocado !== "1" && lista && pres.value !== "personalizada" && lista[ml]) {
+    precio.value = lista[ml] * (Number(cantidad.value) || 1);
+  }
+}
+
 function actualizar() {
-  var esOtro = campoPerfume.value === "otro";
-  mostrarBloque(document.getElementById("bloqueOtro"),
-    [document.getElementById("perfume_otro"), document.getElementById("marca_otro"), document.getElementById("costo_otro")], esOtro);
-  mostrarBloque(document.getElementById("bloqueMl"), [campoMl], campoPresentacion.value === "personalizada");
+  var todas = filas();
+  var sumaLista = 0;
+  var mlTotal = 0;
+  todas.forEach(function (fila) {
+    actualizarFila(fila);
+    sumaLista += Number(campoDe(fila, "precio_linea").value) || 0;
+    mlTotal += mlPresentacion(fila) * (Number(campoDe(fila, "cantidad").value) || 0);
+  });
+
   mostrarBloque(document.getElementById("bloqueDescuento"), [campoValor], campoTipo.value !== "ninguno");
 
   // El tope del descuento depende del tipo: 100% o el subtotal
@@ -195,16 +263,10 @@ function actualizar() {
   }
   document.getElementById("atajos").hidden = campoTipo.value !== "porcentaje";
 
-  // Sugerir el precio de lista cuando el perfume y la presentación lo tienen
-  var lista = precios[campoPerfume.value];
-  var mlLista = mlPresentacion();
-  if (!subtotalTocado && lista && campoPresentacion.value !== "personalizada" && lista[mlLista]) {
-    campoSubtotal.value = lista[mlLista] * (Number(campoCantidad.value) || 1);
+  // El subtotal sugerido es la suma de las líneas; para una promoción se escribe el precio de la promo
+  if (!subtotalTocado && sumaLista > 0) {
+    campoSubtotal.value = sumaLista;
   }
-  // El texto de la opción muestra los ML reales del frasco de ese perfume
-  var opcionFrasco = campoPresentacion.querySelector('option[value="frasco"]');
-  var mlFrasco = frascos[campoPerfume.value];
-  opcionFrasco.textContent = mlFrasco ? "Frasco completo (" + mlFrasco + " ML)" : "Frasco completo";
 
   var subtotal = Number(campoSubtotal.value) || 0;
   var descuento = calcularDescuento(subtotal);
@@ -216,9 +278,14 @@ function actualizar() {
   document.getElementById("verTotal").textContent = pesos(total);
   campoTotal.value = total;
 
-  var ml = mlVendidos();
-  document.getElementById("textoPorMl").textContent = (ml > 0 && subtotal > 0)
-    ? "Son " + ml + " ML en total: " + pesos(subtotal / ml) + " por ML." : "";
+  var texto = "";
+  if (mlTotal > 0 && subtotal > 0) {
+    texto = "Son " + mlTotal + " ML en total: " + pesos(subtotal / mlTotal) + " por ML.";
+    if (todas.length > 1 && sumaLista > subtotal) {
+      texto += " Ahorro de la promoción: " + pesos(sumaLista - subtotal) + " frente al precio de lista.";
+    }
+  }
+  document.getElementById("textoPorMl").textContent = texto;
 
   if (!abonoTocado) {
     campoAbono.value = total > 0 ? total : "";
@@ -240,13 +307,36 @@ function mostrarDebe(total) {
   }
 }
 
-[campoPerfume, campoPresentacion, campoTipo].forEach(function (c) { c.addEventListener("change", actualizar); });
-[campoMl, campoCantidad, campoValor].forEach(function (c) { c.addEventListener("input", actualizar); });
+contenedor.addEventListener("change", actualizar);
+contenedor.addEventListener("input", function (e) {
+  if (e.target.dataset.f === "precio_linea") { e.target.closest("[data-linea]").dataset.precioTocado = "1"; }
+  actualizar();
+});
+contenedor.addEventListener("click", function (e) {
+  if (e.target.matches("[data-quitar]")) {
+    e.target.closest("[data-linea]").remove();
+    renumerar();
+    actualizar();
+  }
+});
+document.getElementById("agregarLinea").addEventListener("click", function () {
+  var nueva = document.getElementById("plantillaLinea").content.cloneNode(true);
+  contenedor.appendChild(nueva);
+  renumerar();
+  actualizar();
+});
+[campoTipo].forEach(function (c) { c.addEventListener("change", actualizar); });
+campoValor.addEventListener("input", actualizar);
 campoSubtotal.addEventListener("input", function () { subtotalTocado = true; actualizar(); });
 campoAbono.addEventListener("input", function () { abonoTocado = true; mostrarDebe(Number(campoTotal.value) || 0); });
 document.querySelectorAll("#atajos button").forEach(function (boton) {
   boton.addEventListener("click", function () { campoValor.value = boton.dataset.pct; actualizar(); });
 });
+// Si el formulario vuelve con un error, los precios que ya estaban escritos se respetan
+filas().forEach(function (fila) {
+  if (campoDe(fila, "precio_linea").value !== "") { fila.dataset.precioTocado = "1"; }
+});
+renumerar();
 actualizar();
 </script>
 {% endblock %}

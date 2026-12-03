@@ -62,57 +62,133 @@ def lista():
                            solo_deuda=solo_deuda, datos=datos, mensaje=mensaje, tipo=tipo)
 
 
+CAMPOS_LINEA = ["perfume_id", "perfume_otro", "marca_otro", "costo_otro", "presentacion",
+                "ml_personalizado", "cantidad", "precio_linea"]
+
+
+def linea_vacia():
+    return {"perfume_id": "", "perfume_otro": "", "marca_otro": "", "costo_otro": "",
+            "presentacion": "5", "ml_personalizado": "", "cantidad": "1", "precio_linea": ""}
+
+
+def sufijos_de_lineas():
+    # La primera línea usa los nombres normales (perfume_id) y las demás llevan -1, -2...
+    sufijos = []
+    for clave in request.form:
+        if clave == "perfume_id" or (clave.startswith("perfume_id-") and clave[11:].isdigit()):
+            sufijos.append(clave[10:])
+    sufijos.sort(key=lambda x: int(x[1:]) if x else -1)
+    return sufijos or [""]
+
+
+def leer_linea(sufijo):
+    linea = linea_vacia()
+    for campo in CAMPOS_LINEA:
+        linea[campo] = request.form.get(campo + sufijo, "").strip()
+    return linea
+
+
+def revisar_linea(l, una_sola, subtotal):
+    """Valida una línea. Devuelve (error, DetallePedido)."""
+    es_otro = l["perfume_id"] == "otro"
+    perfume = None
+    if l["perfume_id"].isdigit():
+        perfume = db.session.get(Perfume, int(l["perfume_id"]))
+
+    ml = 0
+    if l["presentacion"] == "personalizada":
+        if entero_positivo(l["ml_personalizado"]):
+            ml = int(l["ml_personalizado"])
+    elif l["presentacion"] == "frasco":
+        if perfume is not None and perfume.frasco:
+            ml = perfume.frasco.ml
+    elif l["presentacion"] in [str(m) for m in PRESENTACIONES]:
+        ml = int(l["presentacion"])
+
+    if not es_otro and perfume is None:
+        return "Elige un perfume.", None
+    if es_otro and l["perfume_otro"] == "":
+        return "Escribe el nombre del perfume.", None
+    if es_otro and l["costo_otro"] != "" and not l["costo_otro"].isdigit():
+        return "El costo debe ser un número entero (puede ser 0).", None
+    if l["presentacion"] == "personalizada" and not (0 < ml <= 1000):
+        return "Escribe los ML de la presentación personalizada (entre 1 y 1000).", None
+    if ml == 0:
+        return "Elige una presentación válida.", None
+    if not entero_positivo(l["cantidad"]):
+        return "La cantidad debe ser un número entero mayor a 0.", None
+    if l["precio_linea"] != "" and not entero_positivo(l["precio_linea"]):
+        return "El precio de la línea debe ser un número entero mayor a 0.", None
+
+    cantidad = int(l["cantidad"])
+    # El precio de lista de la línea sirve para repartir la venta entre los perfumes
+    precio = 0
+    if l["precio_linea"] != "":
+        precio = (int(l["precio_linea"]) * 2 + cantidad) // (2 * cantidad)
+    elif l["presentacion"] == "personalizada" or es_otro:
+        if not una_sola:
+            return "Escribe el precio de esta línea.", None
+        if subtotal == 0:
+            return "El precio de venta debe ser un número entero mayor a 0.", None
+        precio = (subtotal * 2 + cantidad) // (2 * cantidad)
+    else:
+        for t in perfume.tamanos:
+            if t.ml == ml:
+                precio = t.precio
+    if precio == 0:
+        if perfume is not None and l["presentacion"] != "personalizada":
+            return "Ese perfume no tiene presentación de " + str(ml) + " ML.", None
+        return "Escribe el precio de esta línea.", None
+
+    linea = DetallePedido(ml=ml, cantidad=cantidad, precio=precio)
+    if es_otro:
+        linea.perfume_otro = l["perfume_otro"]
+        linea.marca_otro = l["marca_otro"] or None
+        linea.costo = int(l["costo_otro"] or 0)
+    else:
+        linea.perfume_id = perfume.id
+    return "", linea
+
+
 @ventas.route("/nueva", methods=["GET", "POST"])
 @admin_requerido
 def nueva():
-    d = {"cliente": "", "perfume_id": "", "perfume_otro": "", "marca_otro": "", "costo_otro": "",
-         "presentacion": "5", "ml_personalizado": "", "cantidad": "1", "subtotal": "",
-         "descuento_tipo": "ninguno", "descuento_valor": "", "abono": ""}
+    d = {"cliente": "", "subtotal": "", "descuento_tipo": "ninguno", "descuento_valor": "", "abono": "",
+         "lineas": [linea_vacia()]}
     error = ""
 
     if request.method == "POST":
         if not token_valido():
             return redirect(url_for("ventas.lista", msg="error"))
 
-        for campo in d:
+        for campo in ["cliente", "subtotal", "descuento_tipo", "descuento_valor", "abono"]:
             d[campo] = request.form.get(campo, "").strip()
+        d["lineas"] = [leer_linea(x) for x in sufijos_de_lineas()]
 
         if d["descuento_tipo"] == "":
             d["descuento_tipo"] = "ninguno"
 
-        es_otro = d["perfume_id"] == "otro"
-        perfume = None
-        if d["perfume_id"].isdigit():
-            perfume = db.session.get(Perfume, int(d["perfume_id"]))
-
-        ml = 0
-        if d["presentacion"] == "personalizada":
-            if entero_positivo(d["ml_personalizado"]):
-                ml = int(d["ml_personalizado"])
-        elif d["presentacion"] == "frasco":
-            if perfume is not None and perfume.frasco:
-                ml = perfume.frasco.ml
-        elif d["presentacion"] in [str(m) for m in PRESENTACIONES]:
-            ml = int(d["presentacion"])
-
         subtotal = int(d["subtotal"]) if entero_positivo(d["subtotal"]) else 0
-        descuento, porcentaje = 0, None
+        descuento, porcentaje, total = 0, None, 0
         valor = int(d["descuento_valor"]) if d["descuento_valor"].isdigit() else -1
 
         if d["cliente"] == "":
             error = "Escribe el nombre del cliente."
-        elif not es_otro and perfume is None:
-            error = "Elige un perfume."
-        elif es_otro and d["perfume_otro"] == "":
-            error = "Escribe el nombre del perfume."
-        elif es_otro and d["costo_otro"] != "" and not d["costo_otro"].isdigit():
-            error = "El costo debe ser un número entero (puede ser 0)."
-        elif d["presentacion"] == "personalizada" and not (0 < ml <= 1000):
-            error = "Escribe los ML de la presentación personalizada (entre 1 y 1000)."
-        elif ml == 0:
-            error = "Elige una presentación válida."
-        elif not entero_positivo(d["cantidad"]):
-            error = "La cantidad debe ser un número entero mayor a 0."
+
+        # Cada línea es un decant (o varios iguales). Una promoción son varias líneas con un solo precio.
+        detalles = []
+        una_sola = len(d["lineas"]) == 1
+        for i, l in enumerate(d["lineas"]):
+            if error != "":
+                break
+            mal, linea = revisar_linea(l, una_sola, subtotal)
+            if mal:
+                error = mal if una_sola else "Decant " + str(i + 1) + ": " + mal
+            else:
+                detalles.append(linea)
+
+        if error != "":
+            pass
         elif subtotal == 0:
             error = "El precio de venta debe ser un número entero mayor a 0."
         elif d["descuento_tipo"] not in ("ninguno", "porcentaje", "fijo"):
@@ -135,31 +211,12 @@ def nueva():
             elif int(d["abono"] or 0) > total:
                 error = "Lo que pagó no puede ser mayor que el total."
 
-        precio = 0
-        if error == "":
-            cantidad = int(d["cantidad"])
-            if d["presentacion"] == "personalizada" or es_otro:
-                precio = (subtotal * 2 + cantidad) // (2 * cantidad)
-            else:
-                for t in perfume.tamanos:
-                    if t.ml == ml:
-                        precio = t.precio
-                if precio == 0:
-                    error = "Ese perfume no tiene presentación de " + str(ml) + " ML."
-
         if error == "":
             try:
                 pedido = Pedido(cliente_nombre=d["cliente"], subtotal=subtotal, descuento=descuento,
                                 descuento_porcentaje=porcentaje, total=total, estado="registrado")
-                linea = DetallePedido(ml=ml, cantidad=cantidad, precio=precio)
-                if es_otro:
-                    linea.perfume_otro = d["perfume_otro"]
-                    linea.marca_otro = d["marca_otro"] or None
-                else:
-                    linea.perfume_id = perfume.id
-                pedido.detalles.append(linea)
-                if es_otro:
-                    linea.costo = int(d["costo_otro"] or 0)
+                for linea in detalles:
+                    pedido.detalles.append(linea)
                 if int(d["abono"] or 0) > 0:
                     pedido.abonos.append(Abono(monto=int(d["abono"])))
                 db.session.add(pedido)
@@ -170,7 +227,7 @@ def nueva():
                 error = "No se pudo registrar la venta. Intenta de nuevo."
 
     perfumes = Perfume.query.order_by(Perfume.nombre).all()
-    return render_template("admin_venta_form.html", d=d, error=error, perfumes=perfumes,
+    return render_template("admin_venta_form.html", d=d, error=error, perfumes=perfumes, vacia=linea_vacia(),
                            precios=precios_por_perfume(), frascos=frascos_por_perfume(), token=token_csrf())
 
 

@@ -48,13 +48,12 @@ def ventas():
 
     resultado = []
     for p in pedidos:
-        linea = p.detalle
         resultado.append({
             "id": p.id,
             "fecha": p.fecha.strftime("%d/%m/%Y %H:%M"),
             "cliente": p.cliente_nombre,
-            "perfume": linea.nombre if linea else "",
-            "detalle": str(linea.cantidad) + " × " + str(linea.ml) + " ML" if linea else "",
+            "perfume": " + ".join(l.nombre for l in p.detalles),
+            "detalle": " + ".join(str(l.cantidad) + " × " + str(l.ml) + " ML" for l in p.detalles),
             "total": p.total,
             "abonado": p.abonado,
             "debe": p.debe,

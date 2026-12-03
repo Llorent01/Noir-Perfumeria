@@ -88,6 +88,45 @@ class Pedido(db.Model):
     def detalle(self):
         return self.detalles[0] if self.detalles else None
 
+    def repartir(self, monto):
+        """Reparte un monto (el total o lo cobrado) entre las líneas, según el valor de lista de cada una.
+        La última línea se queda con lo que sobre, así la suma siempre da el monto exacto."""
+        lineas = self.detalles
+        partes = []
+        resto = monto
+        base = sum(l.precio * l.cantidad for l in lineas)
+        for i, l in enumerate(lineas):
+            if i == len(lineas) - 1:
+                parte = resto
+            elif base:
+                parte = monto * l.precio * l.cantidad // base
+            else:
+                parte = monto // len(lineas)
+            partes.append(parte)
+            resto -= parte
+        return partes
+
+    def parte_de(self, lineas):
+        """(total, cobrado) que le tocan a un grupo de líneas de esta venta."""
+        ids = [id(l) for l in lineas]
+        totales = self.repartir(self.total)
+        cobrados = self.repartir(self.abonado)
+        total = sum(totales[i] for i, l in enumerate(self.detalles) if id(l) in ids)
+        cobrado = sum(cobrados[i] for i, l in enumerate(self.detalles) if id(l) in ids)
+        return total, cobrado
+
+    @property
+    def resumen(self):
+        return " + ".join(str(l.cantidad) + " × " + str(l.ml) + " ML " + l.nombre for l in self.detalles)
+
+    @property
+    def ml_total(self):
+        return sum(l.ml_total for l in self.detalles)
+
+    @property
+    def precio_por_ml(self):
+        return round(self.subtotal / self.ml_total) if self.ml_total else 0
+
     @property
     def abonado(self):
         return sum(a.monto for a in self.abonos)

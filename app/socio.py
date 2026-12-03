@@ -12,16 +12,21 @@ PORCENTAJE_SOCIO = 50
 
 
 def calcular(datos_socio):
-    # Ventas de los perfumes del socio (una venta = un perfume)
+    # Ventas que incluyen perfumes del socio (una venta puede traer varios decants)
     pedidos = (Pedido.query
                .join(DetallePedido, DetallePedido.pedido_id == Pedido.id)
                .join(Perfume, DetallePedido.perfume_id == Perfume.id)
                .filter(Perfume.socio_id == datos_socio.id)
-               .order_by(Pedido.fecha.desc()).all())
+               .order_by(Pedido.fecha.desc()).distinct().all())
+    filas = []
+    for p in pedidos:
+        lineas = [l for l in p.detalles if l.perfume is not None and l.perfume.socio_id == datos_socio.id]
+        total, cobrado = p.parte_de(lineas)
+        filas.append({"pedido": p, "lineas": lineas, "total": total, "cobrado": cobrado})
 
     # El capital se recupera con lo cobrado (el dinero que ya tenemos en la mano)
-    vendido = sum(p.total for p in pedidos)
-    cobrado = sum(p.abonado for p in pedidos)
+    vendido = sum(f["total"] for f in filas)
+    cobrado = sum(f["cobrado"] for f in filas)
     capital = datos_socio.capital
     recuperado = min(cobrado, capital)
     excedente = max(cobrado - capital, 0)
@@ -34,6 +39,7 @@ def calcular(datos_socio):
 
     return {
         "pedidos": pedidos,
+        "filas": filas,
         "porcentaje": PORCENTAJE_SOCIO,
         "porcentaje_noir": 100 - PORCENTAJE_SOCIO,
         "vendido": vendido,

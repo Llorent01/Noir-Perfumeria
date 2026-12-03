@@ -32,25 +32,35 @@ def ventas_del_lote(lote):
     otros = (LotePerfume.query.join(Lote, LotePerfume.lote_id == Lote.id)
              .filter(LotePerfume.perfume_id.in_(ids), Lote.id != lote.id).all())
 
-    ventas = []
+    filas = []
+    vistos = set()
     for pedido in candidatas:
-        perfume_id = pedido.detalle.perfume_id
+        if pedido.id in vistos:
+            continue
+        vistos.add(pedido.id)
         dia = pedido.fecha.date()
-        tapada = False
-        for o in otros:
-            if o.perfume_id == perfume_id and o.lote.fecha <= dia and (o.lote.fecha, o.lote.id) > (lote.fecha, lote.id):
-                tapada = True
-        if not tapada:
-            ventas.append(pedido)
-    return ventas
+        lineas = []
+        for linea in pedido.detalles:
+            if linea.perfume_id not in ids:
+                continue
+            tapada = False
+            for o in otros:
+                if o.perfume_id == linea.perfume_id and o.lote.fecha <= dia and (o.lote.fecha, o.lote.id) > (lote.fecha, lote.id):
+                    tapada = True
+            if not tapada:
+                lineas.append(linea)
+        if lineas:
+            total, cobrado = pedido.parte_de(lineas)
+            filas.append({"pedido": pedido, "lineas": lineas, "total": total, "cobrado": cobrado})
+    return filas
 
 
 def calcular(lote):
-    pedidos = ventas_del_lote(lote)
+    filas = ventas_del_lote(lote)
 
     # El costo se recupera con lo cobrado (el dinero que ya tenemos en la mano)
-    vendido = sum(p.total for p in pedidos)
-    cobrado = sum(p.abonado for p in pedidos)
+    vendido = sum(f["total"] for f in filas)
+    cobrado = sum(f["cobrado"] for f in filas)
     # Lo que hay que recuperar y pagar es el costo más los intereses del crédito
     costo = lote.total
     recuperado = min(cobrado, costo)
@@ -66,7 +76,8 @@ def calcular(lote):
     debe = max(costo - pagado, 0)
 
     return {
-        "pedidos": pedidos,
+        "pedidos": [f["pedido"] for f in filas],
+        "filas": filas,
         "costo_base": lote.costo,
         "interes": lote.interes,
         "total": lote.total,

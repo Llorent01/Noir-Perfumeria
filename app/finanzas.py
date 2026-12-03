@@ -99,10 +99,9 @@ def movimientos(desde=None, hasta=None, tipo="todos", buscar=""):
         if hasta:
             consulta = consulta.filter(Abono.fecha < datetime.combine(hasta + timedelta(days=1), datetime.min.time()))
         for abono, pedido in consulta.all():
-            linea = pedido.detalle
             detalle = pedido.cliente_nombre
-            if linea:
-                detalle += " · " + linea.nombre + " " + str(linea.ml) + " ML"
+            if pedido.detalles:
+                detalle += " · " + pedido.resumen
             lista.append({"fecha": abono.fecha, "con_hora": True, "tipo": "ingreso",
                           "concepto": "Abono de venta #" + str(pedido.id), "detalle": detalle,
                           "categoria": "Venta", "monto": abono.monto, "url": "/admin/ventas/" + str(pedido.id)})

@@ -8,9 +8,9 @@
     <div>
       <span class="eyebrow">Venta #{{ p.id }} · {{ p.fecha|fecha }}</span>
       <h1>{{ p.cliente_nombre }}</h1>
-      {% if p.detalle %}
-        <p>{{ p.detalle.cantidad }} × {{ p.detalle.ml }} ML de {{ p.detalle.nombre }}{% if p.detalle.marca %} ({{ p.detalle.marca }}){% endif %}{% if not p.detalle.perfume_id %} · perfume fuera del catálogo{% endif %}</p>
-      {% endif %}
+      {% for l in p.detalles %}
+        <p>{{ l.cantidad }} × {{ l.ml }} ML de {{ l.nombre }}{% if l.marca %} ({{ l.marca }}){% endif %}{% if not l.perfume_id %} · perfume fuera del catálogo{% endif %}</p>
+      {% endfor %}
     </div>
   </div>
 
@@ -23,9 +23,9 @@
     <div class="adm-stat"><div class="adm-stat-label">Estado</div><div class="adm-stat-value">{{ "Debe" if p.debe > 0 else "Pagada" }}</div></div>
   </div>
 
-  {% if p.detalle %}
+  {% if p.detalles %}
   <div class="adm-stats tres">
-    <div class="adm-stat"><div class="adm-stat-label">ML vendidos</div><div class="adm-stat-value">{{ p.detalle.ml_total }} ML</div><div class="adm-product-meta">{{ p.detalle.precio_por_ml|pesos }} por ML</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">ML vendidos</div><div class="adm-stat-value">{{ p.ml_total }} ML</div><div class="adm-product-meta">{{ p.precio_por_ml|pesos }} por ML</div></div>
   </div>
   {% endif %}
 

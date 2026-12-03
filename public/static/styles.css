@@ -1403,3 +1403,8 @@ input[type="date"]{ color-scheme: dark; }
 .lote-opcion{ display:flex; align-items:center; gap:.6rem; padding:.55rem .8rem; border:1px solid var(--line); border-radius:var(--radius); font-size:.85rem; cursor:pointer; transition:border-color .2s; }
 .lote-opcion:hover{ border-color: var(--accent); }
 .lote-opcion input{ accent-color: var(--accent); }
+
+/* Líneas de decants en el registro de una venta */
+.adm-linea { border: 1px solid var(--line, rgba(201,169,110,.25)); border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+.adm-linea-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+.adm-linea-cab .btn { padding: .3rem .8rem; font-size: .8rem; }

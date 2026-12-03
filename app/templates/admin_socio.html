@@ -58,13 +58,13 @@
       <table class="adm-table">
         <thead><tr><th>Fecha</th>{% if not solo_ver %}<th>Cliente</th>{% endif %}<th>Perfume</th><th>Total</th><th>Cobrado</th></tr></thead>
         <tbody>
-          {% for p in r.pedidos %}
+          {% for f in r.filas %}{% set p = f.pedido %}
           <tr>
             <td>{{ p.fecha|fecha }}</td>
             {% if not solo_ver %}<td>{{ p.cliente_nombre }}</td>{% endif %}
-            <td>{{ p.detalle.nombre }} · {{ p.detalle.ml }} ML × {{ p.detalle.cantidad }}</td>
-            <td class="num">{{ p.total|pesos }}</td>
-            <td class="num">{{ p.abonado|pesos }}</td>
+            <td>{% for l in f.lineas %}{{ l.nombre }} · {{ l.ml }} ML × {{ l.cantidad }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+            <td class="num">{{ f.total|pesos }}</td>
+            <td class="num">{{ f.cobrado|pesos }}</td>
           </tr>
           {% endfor %}
         </tbody>

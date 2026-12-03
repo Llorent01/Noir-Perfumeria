@@ -58,9 +58,9 @@
           <td>{{ p.fecha|fecha }}</td>
           <td>{{ p.cliente_nombre }}</td>
           <td>
-            {% if p.detalle %}
-              {{ p.detalle.nombre }}{% if not p.detalle.perfume_id %} <span class="adm-product-meta">(otro)</span>{% endif %}
-              <div class="adm-product-meta">{{ p.detalle.cantidad }} × {{ p.detalle.ml }} ML{% if p.descuento > 0 %} · Desc. {{ p.descuento|pesos }}{% endif %}</div>
+            {% if p.detalles %}
+              {% for l in p.detalles %}{{ l.nombre }}{% if not l.perfume_id %} <span class="adm-product-meta">(otro)</span>{% endif %}<div class="adm-product-meta">{{ l.cantidad }} × {{ l.ml }} ML</div>{% endfor %}
+              {% if p.descuento > 0 %}<div class="adm-product-meta">Desc. {{ p.descuento|pesos }}</div>{% endif %}
             {% endif %}
           </td>
           <td class="num">{{ p.total|pesos }}</td>
