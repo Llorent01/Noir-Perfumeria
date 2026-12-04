@@ -174,3 +174,11 @@ document.addEventListener("DOMContentLoaded", function () {
     caja.appendChild(boton);
   });
 });
+
+// Al girar la rueda del mouse sobre una casilla de número no se cambia su valor
+document.addEventListener("wheel", function (e) {
+  var activo = document.activeElement;
+  if (activo && activo.type === "number" && activo === e.target) {
+    activo.blur();
+  }
+}, { passive: true });
