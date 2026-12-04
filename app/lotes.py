@@ -26,7 +26,7 @@ def ventas_del_lote(lote):
     desde = datetime.combine(lote.fecha, time.min)
     candidatas = (Pedido.query
                   .join(DetallePedido, DetallePedido.pedido_id == Pedido.id)
-                  .filter(DetallePedido.perfume_id.in_(ids), Pedido.fecha >= desde)
+                  .filter(DetallePedido.perfume_id.in_(ids), Pedido.fecha >= desde, ~Pedido.credito.has())
                   .order_by(Pedido.fecha.desc()).all())
 
     otros = (LotePerfume.query.join(Lote, LotePerfume.lote_id == Lote.id)
@@ -132,7 +132,8 @@ def detalle(id, error="", mensaje=""):
                 "vinculado": ("Gasto asignado al lote.", "ok"), "desvinculado": ("Pago quitado del lote. Sigue como gasto normal.", "ok")}
     mensaje, tipo = mensajes.get(request.args.get("msg"), (mensaje, "ok"))
     # Gastos de "Compra de perfumes" que se registraron antes y todavía no son de ningún lote
-    sueltos = (Gasto.query.filter(Gasto.categoria == "Compra de perfumes", Gasto.lote_id.is_(None))
+    sueltos = (Gasto.query.filter(Gasto.categoria == "Compra de perfumes", Gasto.lote_id.is_(None),
+                             Gasto.credito_id.is_(None))
                .order_by(Gasto.fecha.desc(), Gasto.id.desc()).all())
     return render_template("admin_lote.html", lote=lote, r=calcular(lote), mensaje=mensaje, tipo=tipo,
                            error=error, sueltos=sueltos, hoy=hoy().isoformat(), token=token_csrf())

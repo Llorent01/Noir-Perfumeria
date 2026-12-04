@@ -62,6 +62,7 @@
             {% if p.detalles %}
               {% for l in p.detalles %}{{ l.nombre }}{% if not l.perfume_id %} <span class="adm-product-meta">(otro)</span>{% endif %}<div class="adm-product-meta">{{ l.cantidad }} × {{ l.ml }} ML</div>{% endfor %}
               {% if p.descuento > 0 %}<div class="adm-product-meta">Desc. {{ p.descuento|pesos }}</div>{% endif %}
+              {% if p.credito %}<div class="adm-product-meta"><a href="{{ url_for('creditos.detalle', id=p.credito.id) }}" style="text-decoration:underline;">Crédito</a></div>{% endif %}
             {% endif %}
           </td>
           <td class="num">{{ p.total|pesos }}</td>

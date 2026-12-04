@@ -1,0 +1,182 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Nuevo crédito — Noir{% endblock %}
+{% block contenido %}
+
+  <a href="{{ url_for('creditos.lista') }}" class="adm-back">← Volver a créditos</a>
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Perfume en cuotas</span>
+      <h1>Nuevo crédito</h1>
+      <p>Anota el perfume, lo que paga el cliente y lo que nos cuesta. Las cuotas se agregan después, desde el crédito.</p>
+    </div>
+  </div>
+
+  {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+
+  <form method="post" class="form-validar" action="">
+    <input type="hidden" name="token" value="{{ token }}">
+
+    <section class="adm-card">
+      <h2>Cliente y perfume</h2>
+      <div class="adm-fields">
+        <div class="field full">
+          <label for="cliente">Cliente</label>
+          <input type="text" id="cliente" name="cliente" maxlength="100" value="{{ d.cliente }}" required>
+        </div>
+        <div class="field full">
+          <label for="perfume_id">Perfume</label>
+          <select id="perfume_id" name="perfume_id" required>
+            <option value="">Elige un perfume…</option>
+            <option value="otro" {% if d.perfume_id == "otro" %}selected{% endif %}>Otro perfume (que no está en el catálogo)</option>
+            {% for p in perfumes %}
+              <option value="{{ p.id }}" {% if d.perfume_id == p.id|string %}selected{% endif %}>{{ p.nombre }} — {{ p.marca }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field" id="bloqueOtro" hidden>
+          <label for="perfume_otro">Nombre del perfume</label>
+          <input type="text" id="perfume_otro" name="perfume_otro" maxlength="100" value="{{ d.perfume_otro }}" required>
+        </div>
+        <div class="field" id="bloqueMarca" hidden>
+          <label for="marca_otro">Marca</label>
+          <input type="text" id="marca_otro" name="marca_otro" maxlength="60" value="{{ d.marca_otro }}">
+        </div>
+        <div class="field">
+          <label for="ml">ML del frasco</label>
+          <input type="number" id="ml" name="ml" min="1" max="1000" step="1" value="{{ d.ml }}" required>
+        </div>
+        <div class="field">
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" name="fecha" value="{{ d.fecha }}" max="{{ hoy }}" required>
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Lo que paga el cliente</h2>
+      <div class="adm-fields">
+        <div class="field">
+          <label for="precio">Precio de venta</label>
+          <div class="adm-money"><span>$</span><input type="number" id="precio" name="precio" min="1" step="1" value="{{ d.precio }}" required></div>
+        </div>
+        <div class="field">
+          <label for="inicial">Inicial que da el cliente</label>
+          <div class="adm-money"><span>$</span><input type="number" id="inicial" name="inicial" min="0" step="1" value="{{ d.inicial }}" placeholder="0"></div>
+          <p class="adm-hint">Lo que falte lo paga en cuotas, del valor que sea cada vez.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Lo que nos cuesta</h2>
+      <div class="adm-fields">
+        <div class="field">
+          <label for="costo">Lo que nos sale el perfume (al por mayor)</label>
+          <div class="adm-money"><span>$</span><input type="number" id="costo" name="costo" min="1" step="1" value="{{ d.costo }}" required></div>
+          <p class="adm-hint">Suele ser igual a la inicial. Se sugiere eso mientras no lo cambies.</p>
+        </div>
+        <div class="field">
+          <label for="envio">Envío</label>
+          <div class="adm-money"><span>$</span><input type="number" id="envio" name="envio" min="0" step="1" value="{{ d.envio }}" placeholder="0"></div>
+          <p class="adm-hint">Siempre sale de la plata de Noir y queda como gasto.</p>
+        </div>
+        <div class="field full">
+          <label for="fuente">¿Con qué plata se compra el perfume?</label>
+          <select id="fuente" name="fuente">
+            {% for clave, nombre in fuentes.items() %}
+              <option value="{{ clave }}" {% if d.fuente == clave %}selected{% endif %}>{{ nombre }}</option>
+            {% endfor %}
+          </select>
+          <p class="adm-hint" id="ayudaFuente"></p>
+        </div>
+        <div class="field" id="bloqueInteres" hidden>
+          <label for="interes_tipo">Intereses del préstamo</label>
+          <select id="interes_tipo" name="interes_tipo">
+            <option value="ninguno" {% if d.interes_tipo == "ninguno" %}selected{% endif %}>Sin intereses</option>
+            <option value="porcentaje" {% if d.interes_tipo == "porcentaje" %}selected{% endif %}>Porcentaje (%)</option>
+            <option value="fijo" {% if d.interes_tipo == "fijo" %}selected{% endif %}>Cantidad fija ($)</option>
+          </select>
+        </div>
+        <div class="field" id="bloqueInteresValor" hidden>
+          <label for="interes_valor" id="etiquetaInteres">Valor del interés</label>
+          <input type="number" id="interes_valor" name="interes_valor" min="0" step="1" value="{{ d.interes_valor }}">
+        </div>
+        <div class="field full">
+          <label for="nota">Nota (opcional)</label>
+          <input type="text" id="nota" name="nota" maxlength="255" value="{{ d.nota }}">
+        </div>
+      </div>
+    </section>
+
+    <section class="adm-card">
+      <h2>Cómo queda</h2>
+      <p class="adm-hint" id="resumenCredito"></p>
+    </section>
+
+    <div class="adm-form-actions">
+      <a href="{{ url_for('creditos.lista') }}" class="btn btn-outline">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Guardar crédito</button>
+    </div>
+  </form>
+
+  <script>
+    var frascos = {{ frascos|tojson }};
+    var costoTocado = {{ "true" if d.costo else "false" }};
+    var campo = function (id) { return document.getElementById(id); };
+    var pesos = function (n) { return "$" + Math.round(n).toLocaleString("es-CO"); };
+
+    function mostrar(id, campos, visible) {
+      campo(id).hidden = !visible;
+      campos.forEach(function (c) { campo(c).disabled = !visible; });
+    }
+
+    function actualizar() {
+      var esOtro = campo("perfume_id").value === "otro";
+      mostrar("bloqueOtro", ["perfume_otro"], esOtro);
+      mostrar("bloqueMarca", ["marca_otro"], esOtro);
+
+      var prestamo = campo("fuente").value !== "noir";
+      mostrar("bloqueInteres", ["interes_tipo"], prestamo);
+      var conInteres = prestamo && campo("interes_tipo").value !== "ninguno";
+      mostrar("bloqueInteresValor", ["interes_valor"], conInteres);
+      campo("etiquetaInteres").textContent = campo("interes_tipo").value === "porcentaje" ? "Porcentaje de interés" : "Interés en pesos";
+      campo("ayudaFuente").textContent = prestamo
+        ? "El perfume queda como deuda con ese prestamista. La deuda se paga después, desde el crédito, y ahí sale de la caja."
+        : "El costo del perfume sale ya de la plata de Noir y queda como gasto.";
+
+      if (!costoTocado) { campo("costo").value = campo("inicial").value; }
+
+      var precio = Number(campo("precio").value) || 0;
+      var inicial = Number(campo("inicial").value) || 0;
+      var costo = Number(campo("costo").value) || 0;
+      var envio = Number(campo("envio").value) || 0;
+      var interes = 0;
+      if (conInteres) {
+        var v = Number(campo("interes_valor").value) || 0;
+        interes = campo("interes_tipo").value === "porcentaje" ? Math.floor((costo * v * 2 + 100) / 200) : v;
+      }
+      var recuperar = costo + envio + interes;
+      var texto = "";
+      if (precio > 0 && recuperar > 0) {
+        texto = "El cliente paga " + pesos(precio) + ": " + pesos(inicial) + " de inicial y " + pesos(precio - inicial) + " en cuotas. "
+          + "Nos cuesta " + pesos(recuperar) + " (con envío" + (interes ? " e intereses" : "") + "), así que la ganancia total sería " + pesos(precio - recuperar) + ". "
+          + (inicial >= recuperar ? "Con la inicial ya se recupera todo." : "Falta recuperar " + pesos(recuperar - inicial) + " con las cuotas antes de que empiece la ganancia.");
+      }
+      campo("resumenCredito").textContent = texto;
+    }
+
+    campo("perfume_id").addEventListener("change", function () {
+      var ml = frascos[campo("perfume_id").value];
+      if (ml) { campo("ml").value = ml; }
+      actualizar();
+    });
+    campo("costo").addEventListener("input", function () { costoTocado = true; });
+    ["fuente", "interes_tipo", "interes_valor", "precio", "inicial", "costo", "envio"].forEach(function (id) {
+      campo(id).addEventListener("input", actualizar);
+      campo(id).addEventListener("change", actualizar);
+    });
+    actualizar();
+  </script>
+
+{% endblock %}

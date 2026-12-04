@@ -1,6 +1,7 @@
 from datetime import date
 from flask import Blueprint, render_template, request
 from app import finanzas
+from app.creditos import resumen_creditos
 from app.auth import admin_requerido
 from app.utilidades import leer_fecha, respuesta_csv, hoy
 
@@ -21,6 +22,7 @@ def inicio():
         r=finanzas.resumen(),
         meses=visibles,
         lotes=resumen_lotes,
+        creditos=resumen_creditos(),
         comparativo=finanzas.comparativo(meses),
         grafico=finanzas.grafico_mensual(6),
         categorias=finanzas.gastos_por_categoria(),

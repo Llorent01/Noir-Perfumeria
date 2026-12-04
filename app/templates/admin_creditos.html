@@ -1,0 +1,66 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Créditos — Noir{% endblock %}
+{% block contenido %}
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Perfumes completos en cuotas</span>
+      <h1>Créditos</h1>
+      <p>Cada crédito es una venta que el cliente paga en cuotas. Primero se recupera lo que nos cuesta el perfume (costo, envío e intereses) con la inicial y las cuotas, y lo que sobra es ganancia.</p>
+    </div>
+    <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
+      <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
+    </svg>
+  </div>
+
+  {% if mensaje %}<div class="adm-msg {{ tipo }}">{{ mensaje }}</div>{% endif %}
+
+  <div class="adm-stats">
+    <div class="adm-stat"><div class="adm-stat-label">Los clientes nos deben</div><div class="adm-stat-value">{{ totales.por_cobrar|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Debemos a prestamistas</div><div class="adm-stat-value">{{ totales.debe_prestamistas|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Capital recuperado</div><div class="adm-stat-value">{{ totales.recuperado|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Ganancia ya cobrada</div><div class="adm-stat-value">{{ totales.ganancia_cobrada|pesos }}</div></div>
+  </div>
+
+  <div class="adm-toolbar">
+    <a href="{{ url_for('creditos.nuevo') }}" class="btn btn-primary">Nuevo crédito</a>
+  </div>
+
+  <div class="adm-card">
+    {% if not filas %}
+      <p class="adm-hint">Aún no hay créditos. Crea el primero con "Nuevo crédito".</p>
+    {% else %}
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Cliente</th><th>Perfume</th><th>Precio</th><th>Cobrado</th><th>Compra con</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+          {% for f in filas %}{% set c = f.c %}
+          <tr>
+            <td><a href="{{ url_for('creditos.detalle', id=c.id) }}" style="text-decoration:underline;">{{ c.pedido.cliente_nombre }}</a>
+              <div class="adm-product-meta">{{ c.pedido.fecha|dia }}</div></td>
+            <td>{{ c.pedido.detalle.nombre }}<div class="adm-product-meta">{{ c.pedido.detalle.ml }} ML</div></td>
+            <td class="num">{{ f.r.precio|pesos }}</td>
+            <td class="num">{{ f.r.cobrado|pesos }}<div class="adm-product-meta">Recuperado {{ f.r.avance }}%</div></td>
+            <td>{{ f.r.fuente }}{% if f.r.debe_prestamista > 0 %}<div class="adm-product-meta">Debemos {{ f.r.debe_prestamista|pesos }}</div>{% endif %}</td>
+            <td>
+              {% if f.r.debe_cliente > 0 %}<span class="adm-tag">Debe {{ f.r.debe_cliente|pesos }}</span>
+              {% else %}<span class="adm-tag">Pagado</span>{% endif %}
+            </td>
+            <td>
+              <div class="adm-actions">
+                <a href="{{ url_for('creditos.detalle', id=c.id) }}" class="adm-btn-edit">Ver</a>
+                <form method="post" action="{{ url_for('creditos.eliminar', id=c.id) }}" onsubmit="return confirm('¿Eliminar este crédito? Se borran también la venta, sus cuotas y los gastos que creó.');">
+                  <input type="hidden" name="token" value="{{ token }}">
+                  <button type="submit" class="adm-btn-del">Eliminar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+{% endblock %}

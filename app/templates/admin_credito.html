@@ -1,0 +1,188 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Crédito de {{ c.pedido.cliente_nombre }} — Noir{% endblock %}
+{% block contenido %}
+
+  <a href="{{ url_for('creditos.lista') }}" class="adm-back">← Volver a créditos</a>
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Crédito · {{ c.pedido.fecha|dia }}</span>
+      <h1>{{ c.pedido.cliente_nombre }}</h1>
+      <p>{{ linea.nombre }} · {{ linea.ml }} ML por {{ r.precio|pesos }}. Se compra con: {{ r.fuente }}.{% if c.nota %} {{ c.nota }}{% endif %}</p>
+    </div>
+    <a href="{{ url_for('ventas.detalle', id=c.pedido.id) }}" class="adm-btn-edit">Ver como venta</a>
+  </div>
+
+  {% if mensaje %}<div class="adm-msg ok">{{ mensaje }}</div>{% endif %}
+  {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+
+  <div class="adm-stats">
+    <div class="adm-stat"><div class="adm-stat-label">Precio de venta</div><div class="adm-stat-value">{{ r.precio|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Cobrado hasta hoy</div><div class="adm-stat-value">{{ r.cobrado|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">El cliente debe</div><div class="adm-stat-value">{{ r.debe_cliente|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Ganancia total</div><div class="adm-stat-value">{{ r.ganancia_total|pesos }}</div></div>
+  </div>
+
+  <section class="adm-card">
+    <h2>Recuperación de lo que nos costó</h2>
+    <div class="adm-barra"><div class="adm-barra-llena" style="width: {{ r.avance }}%"></div></div>
+    <p class="adm-hint">Nos costó <strong>{{ r.a_recuperar|pesos }}</strong>: perfume {{ c.costo|pesos }}{% if c.envio %} + envío {{ c.envio|pesos }}{% endif %}{% if c.interes %} + intereses {{ c.interes|pesos }}{% endif %}.</p>
+    <p class="adm-hint">Recuperado: <strong>{{ r.recuperado|pesos }}</strong> · Falta por recuperar: <strong>{{ r.pendiente|pesos }}</strong>. La ganancia empieza cuando lo cobrado pasa de ese valor.</p>
+  </section>
+
+  <section class="adm-card">
+    <h2>Reparto de la ganancia</h2>
+    {% if r.excedente == 0 %}
+      <p class="adm-hint">Todavía no hay ganancia cobrada: primero se debe recuperar lo que costó.</p>
+    {% else %}
+      <p class="adm-hint">Ganancia cobrada después de recuperar el costo: <strong>{{ r.excedente|pesos }}</strong></p>
+      {% if not r.pagado_completo %}
+      <p class="adm-hint"><strong>Todavía no se puede repartir:</strong> primero hay que pagar al prestamista (faltan {{ r.debe_prestamista|pesos }}).</p>
+      {% endif %}
+    {% endif %}
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Quién</th><th>Cómo se calcula</th><th>Le toca</th></tr></thead>
+        <tbody>
+          <tr><td>Fondo de Noir</td><td>{{ r.porcentaje_fondo }}% de la ganancia, para volver a invertir</td><td class="num">{{ r.fondo|pesos }}</td></tr>
+          <tr><td>Dueño 1</td><td>Mitad del {{ r.porcentaje_ganancia }}% de la ganancia</td><td class="num">{{ r.dueno1|pesos }}</td></tr>
+          <tr><td>Dueño 2</td><td>Mitad del {{ r.porcentaje_ganancia }}% de la ganancia</td><td class="num">{{ r.dueno2|pesos }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if r.debe_cliente > 0 %}
+  <section class="adm-card">
+    <h2>Registrar cuota del cliente</h2>
+    <p class="adm-card-sub">Puede pagar el valor que quiera. Lo máximo ahora es {{ r.debe_cliente|pesos }}.</p>
+    <form class="form-validar" method="post" action="{{ url_for('creditos.cuota', id=c.id) }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="adm-fields">
+        <div class="field">
+          <label for="monto">Monto de la cuota</label>
+          <div class="adm-money"><span>$</span><input type="number" id="monto" name="monto" min="1" max="{{ r.debe_cliente }}" step="1" required></div>
+        </div>
+        <div class="field">
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" name="fecha" value="{{ hoy }}" max="{{ hoy }}" required>
+        </div>
+      </div>
+      <div class="adm-form-actions">
+        <button type="submit" class="btn btn-primary">Guardar cuota</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  <h2 style="margin:2rem 0 1rem;">Inicial y cuotas</h2>
+  <div class="adm-table-wrap">
+    {% if c.pedido.abonos|length == 0 %}
+      <div class="adm-empty">Todavía no hay pagos del cliente.</div>
+    {% else %}
+    <table class="adm-table">
+      <thead><tr><th>Fecha</th><th>Monto</th><th></th></tr></thead>
+      <tbody>
+        {% for a in c.pedido.abonos %}
+        <tr>
+          <td>{{ a.fecha|fecha }}{% if a.fecha == c.pedido.fecha %} <span class="adm-product-meta">(inicial)</span>{% endif %}</td>
+          <td class="num">{{ a.monto|pesos }}</td>
+          <td>
+            <form method="post" action="{{ url_for('creditos.eliminar_cuota', id=c.id, abono_id=a.id) }}" onsubmit="return confirm('¿Eliminar este pago?');">
+              <input type="hidden" name="token" value="{{ token }}">
+              <button type="submit" class="adm-btn-del">Eliminar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+  {% if c.fuente != "noir" %}
+  <section class="adm-card" style="margin-top:2rem;">
+    <h2>Deuda con {{ r.fuente }}</h2>
+    <p class="adm-hint">Se debe pagar <strong>{{ (c.costo + c.interes)|pesos }}</strong>. Pagado: <strong>{{ r.pagado_prestamista|pesos }}</strong> · Falta: <strong>{{ r.debe_prestamista|pesos }}</strong></p>
+    {% if r.debe_prestamista > 0 %}
+    <form class="form-validar" method="post" action="{{ url_for('creditos.pago', id=c.id) }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="adm-fields">
+        <div class="field">
+          <label for="monto_pago">Pago al prestamista</label>
+          <div class="adm-money"><span>$</span><input type="number" id="monto_pago" name="monto" min="1" max="{{ r.debe_prestamista }}" step="1" required></div>
+          <p class="adm-hint">Queda también como gasto de "Compra de perfumes", sin que lo escribas dos veces.</p>
+        </div>
+        <div class="field">
+          <label for="fecha_pago">Fecha</label>
+          <input type="date" id="fecha_pago" name="fecha" value="{{ hoy }}" max="{{ hoy }}" required>
+        </div>
+      </div>
+      <div class="adm-form-actions">
+        <button type="submit" class="btn btn-primary">Guardar pago</button>
+      </div>
+    </form>
+    {% endif %}
+    {% if pagos %}
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th><th></th></tr></thead>
+        <tbody>
+          {% for g in pagos %}
+          <tr>
+            <td>{{ g.fecha|dia }}</td><td>{{ g.concepto }}</td><td class="num">{{ g.monto|pesos }}</td>
+            <td>
+              <form method="post" action="{{ url_for('creditos.eliminar_pago', id=c.id, gasto_id=g.id) }}" onsubmit="return confirm('¿Eliminar este pago?');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="adm-btn-del">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="adm-card" style="margin-top:2rem;">
+    <h2>Corregir costos</h2>
+    <p class="adm-card-sub">Si el costo o el envío cambian, se ajustan solos los gastos que este crédito creó. El precio de venta y con qué plata se compra no se cambian: para eso elimina el crédito y créalo otra vez.</p>
+    <form class="form-validar" method="post" action="{{ url_for('creditos.costos', id=c.id) }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="adm-fields">
+        <div class="field">
+          <label for="costo">Lo que nos sale el perfume</label>
+          <div class="adm-money"><span>$</span><input type="number" id="costo" name="costo" min="1" step="1" value="{{ c.costo }}" required></div>
+        </div>
+        <div class="field">
+          <label for="envio">Envío</label>
+          <div class="adm-money"><span>$</span><input type="number" id="envio" name="envio" min="0" step="1" value="{{ c.envio }}"></div>
+        </div>
+        {% if c.fuente != "noir" %}
+        <div class="field">
+          <label for="interes_tipo">Intereses del préstamo</label>
+          <select id="interes_tipo" name="interes_tipo">
+            <option value="ninguno" {% if tipo_interes == "ninguno" %}selected{% endif %}>Sin intereses</option>
+            <option value="porcentaje">Porcentaje (%)</option>
+            <option value="fijo" {% if tipo_interes == "fijo" %}selected{% endif %}>Cantidad fija ($)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="interes_valor">Valor del interés</label>
+          <input type="number" id="interes_valor" name="interes_valor" min="0" step="1" value="{{ c.interes or '' }}">
+        </div>
+        {% endif %}
+        <div class="field full">
+          <label for="nota">Nota (opcional)</label>
+          <input type="text" id="nota" name="nota" maxlength="255" value="{{ c.nota or '' }}">
+        </div>
+      </div>
+      <div class="adm-form-actions">
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      </div>
+    </form>
+  </section>
+
+{% endblock %}

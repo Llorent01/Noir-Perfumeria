@@ -8,7 +8,7 @@
     <div>
       <span class="eyebrow">Ganancias</span>
       <h1>Retiros de ganancias</h1>
-      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de lotes ya pagados y la mitad de Noir en las ganancias de los socios. Lo que se retira baja el dinero en mano del dashboard.</p>
+      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de lotes y créditos ya pagados y la mitad de Noir en las ganancias de los socios. Lo que se retira baja el dinero en mano del dashboard.</p>
     </div>
     <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
@@ -27,13 +27,14 @@
     <h2>Cuenta de cada dueño</h2>
     <div class="adm-table-wrap">
       <table class="adm-table">
-        <thead><tr><th>Dueño</th><th>De lotes</th><th>De socios</th><th>Le ha tocado</th><th>Ya retiró</th><th>Disponible</th></tr></thead>
+        <thead><tr><th>Dueño</th><th>De lotes</th><th>De socios</th><th>De créditos</th><th>Le ha tocado</th><th>Ya retiró</th><th>Disponible</th></tr></thead>
         <tbody>
           {% for f in c.filas %}
           <tr>
             <td>{{ f.nombre }}</td>
             <td class="num">{{ f.lotes|pesos }}</td>
             <td class="num">{{ f.socios|pesos }}</td>
+            <td class="num">{{ f.creditos|pesos }}</td>
             <td class="num">{{ f.total|pesos }}</td>
             <td class="num">{{ f.retirado|pesos }}</td>
             <td class="num"><strong>{{ f.disponible|pesos }}</strong></td>

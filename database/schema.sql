@@ -143,6 +143,20 @@ CREATE TABLE IF NOT EXISTS `lotes` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS `creditos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `pedido_id` int(11) NOT NULL,
+  `costo` int(11) NOT NULL,
+  `envio` int(11) NOT NULL DEFAULT 0,
+  `interes` int(11) NOT NULL DEFAULT 0,
+  `fuente` varchar(10) NOT NULL DEFAULT 'noir',
+  `nota` varchar(255) DEFAULT NULL,
+  `creado` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `pedido_id` (`pedido_id`),
+  CONSTRAINT `creditos_ibfk_1` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE IF NOT EXISTS `gastos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `fecha` date NOT NULL,
@@ -153,12 +167,15 @@ CREATE TABLE IF NOT EXISTS `gastos` (
   `usuario_id` int(11) DEFAULT NULL,
   `creado` datetime NOT NULL DEFAULT current_timestamp(),
   `lote_id` int(11) DEFAULT NULL,
+  `credito_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fecha` (`fecha`),
   KEY `usuario_id` (`usuario_id`),
   KEY `lote_id` (`lote_id`),
+  KEY `credito_id` (`credito_id`),
   CONSTRAINT `gastos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `gastos_ibfk_2` FOREIGN KEY (`lote_id`) REFERENCES `lotes` (`id`)
+  CONSTRAINT `gastos_ibfk_2` FOREIGN KEY (`lote_id`) REFERENCES `lotes` (`id`),
+  CONSTRAINT `gastos_ibfk_3` FOREIGN KEY (`credito_id`) REFERENCES `creditos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `resenas` (

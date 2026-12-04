@@ -5,8 +5,9 @@ from sqlalchemy import func
 from app.auth import admin_requerido
 from app.database import db
 from app.lotes import calcular as calcular_lote
+from app.creditos import calcular as calcular_credito
 from app.socio import calcular as calcular_socio
-from app.models import Lote, Socio, Retiro
+from app.models import Lote, Socio, Retiro, Credito
 from app.seguridad import token_csrf, token_valido
 from app.utilidades import leer_fecha, hoy
 
@@ -37,14 +38,26 @@ def cuentas():
         de_socios[1] += r["dueno1"]
         de_socios[2] += r["dueno2"]
 
+    # Las ganancias de los créditos de clientes se reparten igual que las de los lotes
+    de_creditos = {1: 0, 2: 0}
+    for credito in Credito.query.all():
+        r = calcular_credito(credito)
+        if r["pagado_completo"]:
+            de_creditos[1] += r["dueno1"]
+            de_creditos[2] += r["dueno2"]
+            fondo += r["fondo"]
+        else:
+            retenido += r["fondo"] + r["ganancia"]
+
     sacado = {1: 0, 2: 0}
     for dueno, total in db.session.query(Retiro.dueno, func.sum(Retiro.monto)).group_by(Retiro.dueno).all():
         sacado[dueno] = int(total or 0)
 
     filas = []
     for n in (1, 2):
-        total = de_lotes[n] + de_socios[n]
+        total = de_lotes[n] + de_socios[n] + de_creditos[n]
         filas.append({"dueno": n, "nombre": NOMBRES[n], "lotes": de_lotes[n], "socios": de_socios[n],
+                      "creditos": de_creditos[n],
                       "total": total, "retirado": sacado[n], "disponible": max(total - sacado[n], 0)})
     return {"filas": filas, "fondo": fondo, "retenido": retenido}
 

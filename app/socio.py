@@ -16,7 +16,7 @@ def calcular(datos_socio):
     pedidos = (Pedido.query
                .join(DetallePedido, DetallePedido.pedido_id == Pedido.id)
                .join(Perfume, DetallePedido.perfume_id == Perfume.id)
-               .filter(Perfume.socio_id == datos_socio.id)
+               .filter(Perfume.socio_id == datos_socio.id, ~Pedido.credito.has())
                .order_by(Pedido.fecha.desc()).distinct().all())
     filas = []
     for p in pedidos:

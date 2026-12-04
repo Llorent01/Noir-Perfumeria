@@ -120,6 +120,29 @@
   </section>
   {% endif %}
 
+  {% if creditos %}
+  <section style="margin-top:2.4rem;">
+    <div class="dash-titulo"><h2>Créditos de clientes</h2><a href="{{ url_for('creditos.lista') }}">Ver créditos</a></div>
+    <div class="comp-grid">
+      <div class="comp">
+        <div class="kpi-label">Los clientes nos deben</div>
+        <div class="comp-valor">{{ creditos.por_cobrar|pesos }}</div>
+        <div class="comp-nota">En {{ creditos.cantidad }} crédito{{ "s" if creditos.cantidad != 1 }}</div>
+      </div>
+      <div class="comp">
+        <div class="kpi-label">Debemos a prestamistas</div>
+        <div class="comp-valor">{{ creditos.debe_prestamistas|pesos }}</div>
+        <div class="comp-nota">Addi, Nu y otros, por perfumes de créditos</div>
+      </div>
+      <div class="comp">
+        <div class="kpi-label">Ganancia ya cobrada</div>
+        <div class="comp-valor">{{ creditos.ganancia_cobrada|pesos }}</div>
+        <div class="comp-nota">De {{ creditos.ganancia_total|pesos }} de ganancia total esperada</div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
   <section style="margin-top:2.4rem;">
     <div class="dash-titulo"><h2>Mes a mes</h2><a href="{{ url_for('dashboard.mensual_csv') }}">Descargar CSV</a></div>
 

@@ -212,6 +212,8 @@ class Gasto(db.Model):
     creado = db.Column(db.DateTime, nullable=False, default=ahora)
     # Si es el pago de un lote de perfumes, aquí queda el lote (se crea desde la pantalla Lotes)
     lote_id = db.Column(db.Integer, db.ForeignKey("lotes.id"))
+    # Si es la compra, el envío o un pago al prestamista de un crédito de cliente, aquí queda el crédito
+    credito_id = db.Column(db.Integer, db.ForeignKey("creditos.id", ondelete="CASCADE"))
 
     usuario = db.relationship("Usuario")
 
@@ -326,3 +328,24 @@ class Retiro(db.Model):
     creado = db.Column(db.DateTime, nullable=False, default=ahora)
 
     usuario = db.relationship("Usuario")
+
+
+class Credito(db.Model):
+    # Un perfume completo vendido en cuotas. La venta y las cuotas son un Pedido con sus abonos;
+    # aquí queda lo que nos cuesta el perfume y con qué plata lo compramos.
+    __tablename__ = "creditos"
+
+    id = db.Column(db.Integer, primary_key=True)
+    pedido_id = db.Column(db.Integer, db.ForeignKey("pedidos.id", ondelete="CASCADE"), nullable=False, unique=True)
+    # Lo que nos sale el perfume al por mayor
+    costo = db.Column(db.Integer, nullable=False)
+    envio = db.Column(db.Integer, nullable=False, default=0)
+    # Intereses del préstamo (solo cuando se compra con plata de Addi, Nu u otro)
+    interes = db.Column(db.Integer, nullable=False, default=0)
+    # noir = plata que ya teníamos; addi, nu, otro = préstamos que nos hacen a nosotros
+    fuente = db.Column(db.String(10), nullable=False, default="noir")
+    nota = db.Column(db.String(255))
+    creado = db.Column(db.DateTime, nullable=False, default=ahora)
+
+    pedido = db.relationship("Pedido", backref=db.backref("credito", uselist=False, cascade="all, delete-orphan"))
+    gastos = db.relationship("Gasto", backref="credito", cascade="all, delete-orphan", order_by="Gasto.fecha")

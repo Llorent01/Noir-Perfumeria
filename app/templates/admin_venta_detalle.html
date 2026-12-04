@@ -29,6 +29,7 @@
   </div>
   {% endif %}
 
+  {% if p.credito %}<div class="adm-msg ok">Esta venta es un crédito. <a href="{{ url_for('creditos.detalle', id=p.credito.id) }}" style="text-decoration:underline;">Ver el crédito</a> para ver cuánto nos costó y la ganancia.</div>{% endif %}
   {% if mensaje %}<div class="adm-msg ok">{{ mensaje }}</div>{% endif %}
   {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
 

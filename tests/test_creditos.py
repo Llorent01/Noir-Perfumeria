@@ -1,0 +1,124 @@
+from conftest import TOKEN
+from app.database import db
+from app.models import Credito, Pedido, Gasto, Abono, Socio, Retiro
+from app.creditos import calcular, resumen_creditos
+from app.finanzas import resumen
+from app.retiros import cuentas
+
+
+def crear(cliente, perfume, **cambios):
+    cambios.setdefault("cliente", cliente)
+    # Ejemplo de Jose: una 9PM en 240.000, inicial de 120.000 que es lo que cuesta al por mayor
+    datos = {"token": TOKEN, "perfume_id": str(perfume.id), "ml": "100", "precio": "240000",
+             "inicial": "120000", "costo": "120000", "envio": "15000", "fuente": "noir", "fecha": "2026-11-20"}
+    datos.update(cambios)
+    return datos
+
+
+def test_credito_con_plata_de_noir(admin_cliente, perfume):
+    r = admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume))
+    assert "/admin/creditos/" in r.headers["Location"]
+    c = Credito.query.one()
+    p = c.pedido
+    assert p.total == 240000 and p.abonado == 120000 and p.debe == 120000 and p.cliente_nombre == "Laura"
+    # La compra y el envío salen de la caja de Noir como gastos
+    assert sorted((g.categoria, g.monto) for g in c.gastos) == [("Compra de perfumes", 120000), ("Envíos y transporte", 15000)]
+    res = resumen()
+    assert res["en_mano"] == 120000 - 120000 - 15000
+    r = calcular(c)
+    assert r["a_recuperar"] == 135000 and r["ganancia_total"] == 105000
+    assert r["excedente"] == 0 and r["debe_prestamista"] == 0 and r["pendiente"] == 15000
+
+
+def test_la_ganancia_empieza_despues_de_recuperar_el_costo(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume))
+    c = Credito.query.one()
+    admin_cliente.post(f"/admin/creditos/{c.id}/cuota", data={"token": TOKEN, "monto": "35000", "fecha": "2026-11-25"})
+    r = calcular(c)
+    assert r["recuperado"] == 135000 and r["excedente"] == 20000
+    assert r["fondo"] == 10000 and r["ganancia"] == 10000 and r["dueno1"] + r["dueno2"] == 10000
+    # Una cuota mayor a lo que debe el cliente no se acepta
+    html = admin_cliente.post(f"/admin/creditos/{c.id}/cuota", data={"token": TOKEN, "monto": "999999", "fecha": "2026-11-25"}).get_data(as_text=True)
+    assert "no puede ser mayor" in html
+
+
+def test_credito_con_prestamo_es_deuda_hasta_que_se_paga(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Marta", perfume, fuente="addi", interes_tipo="porcentaje", interes_valor="10"))
+    c = Credito.query.one()
+    assert c.interes == 12000 and [g.categoria for g in c.gastos] == ["Compra de perfumes"][:0] + ["Envíos y transporte"]
+    r = calcular(c)
+    # El perfume no salió de la caja: se debe a Addi (costo más intereses)
+    assert r["debe_prestamista"] == 132000 and r["a_recuperar"] == 147000
+    assert resumen()["gastos"] == 15000
+    admin_cliente.post(f"/admin/creditos/{c.id}/pago", data={"token": TOKEN, "monto": "100000", "fecha": "2026-11-26"})
+    assert calcular(c)["debe_prestamista"] == 32000 and resumen()["gastos"] == 115000
+    assert "no puede ser mayor" in admin_cliente.post(f"/admin/creditos/{c.id}/pago", data={"token": TOKEN, "monto": "50000", "fecha": "2026-11-26"}).get_data(as_text=True)
+    # Un crédito con Noir no tiene pagos al prestamista
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Ana", perfume))
+    otro = Credito.query.filter_by(fuente="noir").one()
+    assert admin_cliente.post(f"/admin/creditos/{otro.id}/pago", data={"token": TOKEN, "monto": "1", "fecha": "2026-11-26"}).status_code == 404
+
+
+def test_ganancia_retenida_hasta_pagar_al_prestamista(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Marta", perfume, fuente="nu", inicial="240000"))
+    c = Credito.query.one()
+    assert calcular(c)["excedente"] > 0 and not calcular(c)["pagado_completo"]
+    assert cuentas()["retenido"] > 0 and cuentas()["filas"][0]["creditos"] == 0
+    admin_cliente.post(f"/admin/creditos/{c.id}/pago", data={"token": TOKEN, "monto": "120000", "fecha": "2026-11-26"})
+    assert calcular(c)["pagado_completo"]
+    filas = cuentas()["filas"]
+    assert filas[0]["creditos"] + filas[1]["creditos"] == calcular(c)["ganancia"] > 0
+
+
+def test_corregir_costos_ajusta_los_gastos(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume))
+    c = Credito.query.one()
+    admin_cliente.post(f"/admin/creditos/{c.id}/costos", data={"token": TOKEN, "costo": "130000", "envio": "0"})
+    db.session.refresh(c)
+    assert [(g.categoria, g.monto) for g in c.gastos] == [("Compra de perfumes", 130000)]
+    admin_cliente.post(f"/admin/creditos/{c.id}/costos", data={"token": TOKEN, "costo": "130000", "envio": "20000"})
+    db.session.refresh(c)
+    assert sorted(g.monto for g in c.gastos) == [20000, 130000]
+
+
+def test_eliminar_credito_borra_venta_cuotas_y_gastos(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume))
+    c = Credito.query.one()
+    admin_cliente.post(f"/admin/creditos/{c.id}/eliminar", data={"token": TOKEN})
+    assert Credito.query.count() == Pedido.query.count() == Abono.query.count() == Gasto.query.count() == 0
+
+
+def test_validaciones(admin_cliente, perfume):
+    for cambio, texto in [({"cliente": ""}, "nombre del cliente"), ({"perfume_id": ""}, "Elige un perfume"),
+                          ({"inicial": "300000"}, "inicial no puede"), ({"costo": "0"}, "nos cuesta"),
+                          ({"fuente": "x"}, "con qué plata"), ({"fecha": "2099-01-01"}, "fecha no es válida"),
+                          ({"fuente": "addi", "interes_tipo": "porcentaje", "interes_valor": "500"}, "mayor al 100")]:
+        html = admin_cliente.post("/admin/creditos/nuevo", data={**crear("Laura", perfume), **cambio}).get_data(as_text=True)
+        assert texto in html, cambio
+    assert Credito.query.count() == 0
+
+
+def test_los_creditos_no_cuentan_para_lotes_ni_socios(admin_cliente, perfume):
+    from datetime import date
+    from app.models import Lote, LotePerfume
+    from app.lotes import calcular as calcular_lote
+    lote = Lote(nombre="L1", fecha=date(2020, 1, 1), costo=100000)
+    lote.items.append(LotePerfume(perfume_id=perfume.id))
+    db.session.add(lote)
+    db.session.commit()
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume))
+    assert calcular_lote(lote)["vendido"] == 0
+
+
+def test_pantallas(admin_cliente, perfume):
+    assert "Aún no hay créditos" in admin_cliente.get("/admin/creditos/").get_data(as_text=True)
+    assert "Nuevo crédito" in admin_cliente.get("/admin/creditos/nuevo").get_data(as_text=True)
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, fuente="addi"))
+    c = Credito.query.one()
+    html = admin_cliente.get(f"/admin/creditos/{c.id}").get_data(as_text=True)
+    assert "Laura" in html and "Deuda con Addi" in html
+    assert "Laura" in admin_cliente.get("/admin/creditos/").get_data(as_text=True)
+    assert "Créditos de clientes" in admin_cliente.get("/admin/").get_data(as_text=True)
+    assert "De créditos" in admin_cliente.get("/admin/retiros/").get_data(as_text=True)
+    assert "Ver el crédito" in admin_cliente.get(f"/admin/ventas/{c.pedido_id}").get_data(as_text=True)
+    assert "Crédito" in admin_cliente.get("/admin/ventas/").get_data(as_text=True)
