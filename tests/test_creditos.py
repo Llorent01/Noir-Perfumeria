@@ -122,3 +122,47 @@ def test_pantallas(admin_cliente, perfume):
     assert "De créditos" in admin_cliente.get("/admin/retiros/").get_data(as_text=True)
     assert "Ver el crédito" in admin_cliente.get(f"/admin/ventas/{c.pedido_id}").get_data(as_text=True)
     assert "Crédito" in admin_cliente.get("/admin/ventas/").get_data(as_text=True)
+
+
+def test_envio_compartido_entre_dos_creditos(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, envio="20000"))
+    primero = Credito.query.one()
+    assert primero.envio == 20000
+    # El segundo perfume viaja en el mismo envío: se escribe el total y se reparte
+    datos = crear("Laura", perfume, envio="20000")
+    datos["compartir_con"] = [str(primero.id)]
+    admin_cliente.post("/admin/creditos/nuevo", data=datos)
+    db.session.refresh(primero)
+    segundo = Credito.query.filter(Credito.id != primero.id).one()
+    assert primero.envio == 10000 and segundo.envio == 10000
+    assert primero.pedido.detalle.costo == 120000 + 10000
+    envios = Gasto.query.filter_by(categoria="Envíos y transporte").all()
+    assert sorted(g.monto for g in envios) == [10000, 10000]
+    assert all("compartido entre 2" in g.concepto for g in envios)
+    # Lo que sale de la caja por envíos es el total real
+    assert sum(g.monto for g in envios) == 20000
+
+
+def test_envio_compartido_entre_tres_deja_el_resto_en_el_nuevo(admin_cliente, perfume):
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("A", perfume, envio="10000"))
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("B", perfume, envio="10000"))
+    a, b = Credito.query.order_by(Credito.id).all()
+    datos = crear("C", perfume, envio="20000")
+    datos["compartir_con"] = [str(a.id), str(b.id)]
+    admin_cliente.post("/admin/creditos/nuevo", data=datos)
+    db.session.refresh(a)
+    db.session.refresh(b)
+    c = Credito.query.order_by(Credito.id.desc()).first()
+    assert (a.envio, b.envio, c.envio) == (6666, 6666, 6668)
+    assert sum(g.monto for g in Gasto.query.filter_by(categoria="Envíos y transporte").all()) == 20000
+
+
+def test_envio_compartido_validaciones(admin_cliente, perfume):
+    datos = crear("Laura", perfume, envio="0")
+    datos["compartir_con"] = ["999"]
+    assert "no existe" in admin_cliente.post("/admin/creditos/nuevo", data=datos).get_data(as_text=True)
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume))
+    datos = crear("Ana", perfume, envio="0")
+    datos["compartir_con"] = [str(Credito.query.one().id)]
+    assert "envío total" in admin_cliente.post("/admin/creditos/nuevo", data=datos).get_data(as_text=True)
+    assert Credito.query.count() == 1

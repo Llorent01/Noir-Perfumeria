@@ -1413,3 +1413,4 @@ input[type="date"]{ color-scheme: dark; }
 input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 input[type=number]::-webkit-outer-spin-button,
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.field .lote-opcion{ justify-content:flex-start; text-transform:none; letter-spacing:normal; font-size:.85rem; }

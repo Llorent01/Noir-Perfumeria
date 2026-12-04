@@ -107,6 +107,26 @@ def gasto_de(c, categoria):
     return None
 
 
+def ajustar_envio(c, monto, repartido_entre=1):
+    """Deja el envío del crédito en `monto` y ajusta el gasto que lo representa (lo crea o lo quita si hace falta)."""
+    c.envio = monto
+    c.pedido.detalle.costo = c.costo + c.envio + c.interes
+    gasto = gasto_de(c, CAT_ENVIO)
+    nombre = nombre_perfume(c.pedido.detalle) + " (" + c.pedido.cliente_nombre + ")"
+    texto = "Envío: " + nombre
+    if repartido_entre > 1:
+        texto = "Envío compartido entre " + str(repartido_entre) + ": " + nombre
+    if gasto is not None and monto == 0:
+        c.gastos.remove(gasto)
+    elif gasto is not None:
+        gasto.monto = monto
+        if repartido_entre > 1:
+            gasto.concepto = texto[:120]
+    elif monto > 0:
+        c.gastos.append(Gasto(fecha=c.pedido.fecha.date(), concepto=texto[:120], categoria=CAT_ENVIO, monto=monto,
+                              usuario_id=current_user.id))
+
+
 @creditos.route("/")
 @admin_requerido
 def lista():
@@ -123,16 +143,18 @@ def lista():
 def nuevo():
     d = {"cliente": "", "perfume_id": "", "perfume_otro": "", "marca_otro": "", "ml": "", "precio": "", "inicial": "",
          "costo": "", "envio": "", "fuente": "noir", "interes_tipo": "ninguno", "interes_valor": "",
-         "fecha": hoy().isoformat(), "nota": ""}
+         "fecha": hoy().isoformat(), "nota": "", "compartir_con": []}
     error = ""
 
     if request.method == "POST":
         if not token_valido():
             return redirect(url_for("creditos.lista"))
-        for campo in d:
+        for campo in [x for x in d if x != "compartir_con"]:
             d[campo] = request.form.get(campo, "").strip()
         if d["interes_tipo"] == "":
             d["interes_tipo"] = "ninguno"
+        d["compartir_con"] = [x for x in request.form.getlist("compartir_con") if x.isdigit()]
+        otros = [db.session.get(Credito, int(x)) for x in dict.fromkeys(d["compartir_con"])]
 
         perfume = None
         if d["perfume_id"].isdigit():
@@ -173,9 +195,20 @@ def nuevo():
             error = "La fecha no es válida."
         elif len(d["nota"]) > 255:
             error = "La nota es demasiado larga (máximo 255 caracteres)."
+        elif None in otros:
+            error = "Uno de los créditos para compartir el envío no existe."
+        elif otros and int(d["envio"] or 0) == 0:
+            error = "Escribe el envío total para poder repartirlo."
 
         if error == "":
             envio = int(d["envio"] or 0)
+            # Envío compartido: lo que se escribe es el total pagado, y se reparte en partes iguales
+            if otros:
+                partes = len(otros) + 1
+                parte = envio // partes
+                envio = envio - parte * (partes - 1)
+                for otro in otros:
+                    ajustar_envio(otro, parte, partes)
             inicial = int(d["inicial"] or 0)
             momento = datetime.combine(fecha, ahora().time())
 
@@ -200,7 +233,10 @@ def nuevo():
                 c.gastos.append(Gasto(fecha=fecha, concepto=("Compra a crédito: " + nombre)[:120], categoria=CAT_COMPRA,
                                       monto=costo, usuario_id=current_user.id))
             if envio > 0:
-                c.gastos.append(Gasto(fecha=fecha, concepto=("Envío: " + nombre)[:120], categoria=CAT_ENVIO,
+                texto = "Envío: "
+                if otros:
+                    texto = "Envío compartido entre " + str(len(otros) + 1) + ": "
+                c.gastos.append(Gasto(fecha=fecha, concepto=(texto + nombre)[:120], categoria=CAT_ENVIO,
                                       monto=envio, usuario_id=current_user.id))
             db.session.add(c)
             db.session.commit()
@@ -208,7 +244,8 @@ def nuevo():
 
     perfumes = Perfume.query.order_by(Perfume.nombre).all()
     from app.ventas import frascos_por_perfume
-    return render_template("admin_credito_form.html", d=d, error=error, perfumes=perfumes, fuentes=FUENTES,
+    recientes = Credito.query.join(Pedido).order_by(Pedido.fecha.desc(), Credito.id.desc()).limit(10).all()
+    return render_template("admin_credito_form.html", d=d, error=error, perfumes=perfumes, fuentes=FUENTES, recientes=recientes,
                            frascos=frascos_por_perfume(), hoy=hoy().isoformat(), token=token_csrf())
 
 
@@ -332,21 +369,11 @@ def costos(id):
         return detalle(id, error="La nota es demasiado larga (máximo 255 caracteres).")
 
     envio = int(envio or 0)
-    c.costo, c.envio, c.interes, c.nota = int(costo), envio, interes, nota or None
-    c.pedido.detalle.costo = c.costo + c.envio + c.interes
-
+    c.costo, c.interes, c.nota = int(costo), interes, nota or None
     compra = gasto_de(c, CAT_COMPRA)
     if c.fuente == "noir" and compra is not None:
         compra.monto = c.costo
-    gasto_envio = gasto_de(c, CAT_ENVIO)
-    nombre = nombre_perfume(c.pedido.detalle) + " (" + c.pedido.cliente_nombre + ")"
-    if gasto_envio is not None and envio == 0:
-        c.gastos.remove(gasto_envio)
-    elif gasto_envio is not None:
-        gasto_envio.monto = envio
-    elif envio > 0:
-        c.gastos.append(Gasto(fecha=c.pedido.fecha.date(), concepto=("Envío: " + nombre)[:120], categoria=CAT_ENVIO,
-                              monto=envio, usuario_id=current_user.id))
+    ajustar_envio(c, envio)
     db.session.commit()
     return redirect(url_for("creditos.detalle", id=id, msg="costos"))
 

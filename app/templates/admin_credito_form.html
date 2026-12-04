@@ -81,6 +81,21 @@
           <div class="adm-money"><span>$</span><input type="number" id="envio" name="envio" min="0" step="1" value="{{ d.envio }}" placeholder="0"></div>
           <p class="adm-hint">Siempre sale de la plata de Noir y queda como gasto.</p>
         </div>
+        {% if recientes %}
+        <div class="field full">
+          <label>¿El envío es compartido con otros créditos? (opcional)</label>
+          <p class="adm-hint">Si pagaron un solo envío por varios perfumes, escribe arriba el envío <strong>total</strong> y marca los créditos que ya tenían una parte. El envío se reparte en partes iguales y se corrige el gasto de cada uno.</p>
+          <div class="lote-perfumes">
+            {% for r in recientes %}
+            <label class="lote-opcion">
+              <input type="checkbox" name="compartir_con" value="{{ r.id }}" {% if r.id|string in d.compartir_con %}checked{% endif %}>
+              <span>{{ r.pedido.cliente_nombre }} · {{ r.pedido.detalle.nombre }} (envío {{ r.envio|pesos }})</span>
+            </label>
+            {% endfor %}
+          </div>
+          <p class="adm-hint" id="textoEnvio"></p>
+        </div>
+        {% endif %}
         <div class="field full">
           <label for="fuente">¿Con qué plata se compra el perfume?</label>
           <select id="fuente" name="fuente">
@@ -151,6 +166,15 @@
       var inicial = Number(campo("inicial").value) || 0;
       var costo = Number(campo("costo").value) || 0;
       var envio = Number(campo("envio").value) || 0;
+      var compartidos = document.querySelectorAll('input[name="compartir_con"]:checked').length;
+      if (compartidos > 0 && envio > 0) {
+        var parte = Math.floor(envio / (compartidos + 1));
+        var propio = envio - parte * compartidos;
+        campo("textoEnvio").textContent = "Envío total " + pesos(envio) + " entre " + (compartidos + 1) + " créditos: cada uno de los otros queda con " + pesos(parte) + " y este con " + pesos(propio) + ".";
+        envio = propio;
+      } else if (campo("textoEnvio")) {
+        campo("textoEnvio").textContent = "";
+      }
       var interes = 0;
       if (conInteres) {
         var v = Number(campo("interes_valor").value) || 0;
@@ -172,6 +196,7 @@
       actualizar();
     });
     campo("costo").addEventListener("input", function () { costoTocado = true; });
+    document.querySelectorAll('input[name="compartir_con"]').forEach(function (c) { c.addEventListener("change", actualizar); });
     ["fuente", "interes_tipo", "interes_valor", "precio", "inicial", "costo", "envio"].forEach(function (id) {
       campo(id).addEventListener("input", actualizar);
       campo(id).addEventListener("change", actualizar);
