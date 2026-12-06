@@ -3,7 +3,7 @@
    Reemplaza WHATSAPP_NUMBER por tu número real (con indicativo,
    sin +, sin espacios). Ej: Colombia = 57 3001234567
    ============================================================ */
-const WHATSAPP_NUMBER = "573205104511";
+const WHATSAPP_NUMBER = "573217781365";
 
 /* ============================================================
    DATOS DE PRODUCTOS
