@@ -22,14 +22,34 @@
       <a href="{{ url_for('socio.inicio') }}" class="active">Socio</a>
       {% else %}
       <a href="{{ url_for('dashboard.inicio') }}" class="{{ 'active' if request.endpoint == 'dashboard.inicio' }}">Dashboard</a>
-      <a href="{{ url_for('ventas.lista') }}" class="{{ 'active' if request.blueprint == 'ventas' }}">Ventas</a>
-      <a href="{{ url_for('gastos.lista') }}" class="{{ 'active' if request.blueprint == 'gastos' }}">Gastos</a>
-      <a href="{{ url_for('lotes.lista') }}" class="{{ 'active' if request.blueprint == 'lotes' }}">Lotes</a>
-      <a href="{{ url_for('creditos.lista') }}" class="{{ 'active' if request.blueprint == 'creditos' }}">Créditos</a>
-      <a href="{{ url_for('dashboard.historial') }}" class="{{ 'active' if request.endpoint == 'dashboard.historial' }}">Historial</a>
-      <a href="{{ url_for('reportes.inicio') }}" class="{{ 'active' if request.blueprint == 'reportes' }}">Reportes</a>
+
+      <div class="adm-menu {{ 'active' if request.blueprint in ('ventas', 'creditos') }}">
+        <button type="button" class="adm-menu-btn" aria-expanded="false">Ventas <span class="adm-menu-flecha"></span></button>
+        <div class="adm-menu-lista">
+          <a href="{{ url_for('ventas.lista') }}" class="{{ 'active' if request.blueprint == 'ventas' }}">Ventas</a>
+          <a href="{{ url_for('creditos.lista') }}" class="{{ 'active' if request.blueprint == 'creditos' }}">Créditos</a>
+        </div>
+      </div>
+
+      <div class="adm-menu {{ 'active' if request.blueprint in ('gastos', 'lotes', 'retiros', 'socio') }}">
+        <button type="button" class="adm-menu-btn" aria-expanded="false">Compras y dinero <span class="adm-menu-flecha"></span></button>
+        <div class="adm-menu-lista">
+          <a href="{{ url_for('gastos.lista') }}" class="{{ 'active' if request.blueprint == 'gastos' }}">Gastos</a>
+          <a href="{{ url_for('lotes.lista') }}" class="{{ 'active' if request.blueprint == 'lotes' }}">Lotes</a>
+          <a href="{{ url_for('retiros.inicio') }}" class="{{ 'active' if request.blueprint == 'retiros' }}">Retiros</a>
+          <a href="{{ url_for('socio.inicio') }}" class="{{ 'active' if request.blueprint == 'socio' }}">Socios</a>
+        </div>
+      </div>
+
+      <div class="adm-menu {{ 'active' if request.blueprint == 'reportes' or request.endpoint == 'dashboard.historial' }}">
+        <button type="button" class="adm-menu-btn" aria-expanded="false">Análisis <span class="adm-menu-flecha"></span></button>
+        <div class="adm-menu-lista">
+          <a href="{{ url_for('reportes.inicio') }}" class="{{ 'active' if request.blueprint == 'reportes' }}">Reportes</a>
+          <a href="{{ url_for('dashboard.historial') }}" class="{{ 'active' if request.endpoint == 'dashboard.historial' }}">Historial</a>
+        </div>
+      </div>
+
       <a href="{{ url_for('admin.panel') }}" class="{{ 'active' if request.blueprint == 'admin' }}">Perfumes</a>
-      <a href="{{ url_for('socio.inicio') }}" class="{{ 'active' if request.blueprint == 'socio' }}">Socios</a>
       <a href="{{ url_for('usuarios.lista') }}" class="{{ 'active' if request.blueprint == 'usuarios' }}">Usuarios</a>
       {% endif %}
     </nav>
@@ -50,6 +70,28 @@
 <script src="{{ url_for('static', filename='validar.js') }}"></script>
 <script>
 // En pantallas pequeñas los gráficos se desplazan; se deja visible lo más reciente (a la derecha)
+// Menús desplegables de la barra: se abren al pasar el cursor o al tocarlos
+var menus = document.querySelectorAll(".adm-menu");
+function cerrarMenus(excepto) {
+  menus.forEach(function (m) {
+    if (m !== excepto) {
+      m.classList.remove("abierto");
+      m.querySelector(".adm-menu-btn").setAttribute("aria-expanded", "false");
+    }
+  });
+}
+menus.forEach(function (menu) {
+  var boton = menu.querySelector(".adm-menu-btn");
+  boton.addEventListener("click", function (e) {
+    e.stopPropagation();
+    cerrarMenus(menu);
+    var abierto = menu.classList.toggle("abierto");
+    boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+  });
+});
+document.addEventListener("click", function () { cerrarMenus(null); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") { cerrarMenus(null); } });
+
 document.querySelectorAll(".chart-wrap").forEach(function (caja) { caja.scrollLeft = caja.scrollWidth; });
 </script>
 {% block scripts %}{% endblock %}

@@ -1426,3 +1426,30 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
 .reparto-grid{ grid-template-columns:repeat(4,1fr); }
 @media (max-width:900px){ .reparto-grid{ grid-template-columns:repeat(2,1fr); } }
 @media (max-width:520px){ .reparto-grid{ grid-template-columns:1fr; } }
+
+/* Menús desplegables de la barra del admin */
+.adm-menu{ position:relative; }
+.adm-menu-btn{
+  background:none; border:0; border-bottom:1px solid transparent; padding:.4rem 0; cursor:pointer;
+  font:inherit; font-size:.64rem; letter-spacing:.09em; text-transform:uppercase; white-space:nowrap;
+  color: var(--bone); display:flex; align-items:center; gap:.4rem;
+}
+.adm-menu-btn:hover, .adm-menu.abierto .adm-menu-btn{ color: var(--cream); }
+.adm-menu.active .adm-menu-btn{ color: var(--cream); border-bottom-color: var(--accent); }
+.adm-menu-flecha{ width:5px; height:5px; border-right:1px solid currentColor; border-bottom:1px solid currentColor; transform:rotate(45deg) translateY(-2px); }
+.adm-menu-lista{
+  display:none; position:absolute; top:100%; left:-.8rem; min-width:170px; padding:.5rem 0; z-index:50;
+  background: var(--surface-2); border:1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(0,0,0,.45);
+}
+.adm-menu.abierto .adm-menu-lista{ display:block; }
+@media (hover:hover){ .adm-menu:hover .adm-menu-lista{ display:block; } }
+.adm-bar-nav .adm-menu-lista a{ display:block; padding:.6rem 1rem; border-bottom:0; white-space:nowrap; }
+.adm-bar-nav .adm-menu-lista a:hover{ background: rgba(201,169,110,.08); }
+.adm-bar-nav .adm-menu-lista a.active{ color: var(--accent); }
+@media (max-width:700px){
+  .adm-menu-lista{ left:0; }
+  .adm-menu:hover .adm-menu-lista{ display:none; }
+  .adm-menu.abierto .adm-menu-lista{ display:block; }
+}
+.adm-menu-btn{ -webkit-tap-highlight-color: transparent; -webkit-appearance:none; appearance:none; border-radius:0; }
