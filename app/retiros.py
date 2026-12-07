@@ -7,13 +7,19 @@ from app.database import db
 from app.lotes import calcular as calcular_lote
 from app.creditos import calcular as calcular_credito
 from app.socio import calcular as calcular_socio
-from app.models import Lote, Socio, Retiro, Credito
+from app.models import Lote, Socio, Retiro, Credito, Usuario
 from app.seguridad import token_csrf, token_valido
 from app.utilidades import leer_fecha, hoy
 
 retiros = Blueprint("retiros", __name__, url_prefix="/admin/retiros")
 
-NOMBRES = {1: "Dueño 1", 2: "Dueño 2"}
+def nombres_duenos():
+    """Los dos dueños son los dos administradores: el primero (el principal) es el dueño 1 y el segundo el dueño 2."""
+    admins = Usuario.query.filter_by(rol="admin").order_by(Usuario.id).limit(2).all()
+    nombres = {1: "Dueño 1", 2: "Dueño 2"}
+    for n, admin in enumerate(admins, start=1):
+        nombres[n] = admin.nombre
+    return nombres
 
 
 def cuentas():
@@ -53,10 +59,11 @@ def cuentas():
     for dueno, total in db.session.query(Retiro.dueno, func.sum(Retiro.monto)).group_by(Retiro.dueno).all():
         sacado[dueno] = int(total or 0)
 
+    nombres = nombres_duenos()
     filas = []
     for n in (1, 2):
         total = de_lotes[n] + de_socios[n] + de_creditos[n]
-        filas.append({"dueno": n, "nombre": NOMBRES[n], "lotes": de_lotes[n], "socios": de_socios[n],
+        filas.append({"dueno": n, "nombre": nombres[n], "lotes": de_lotes[n], "socios": de_socios[n],
                       "creditos": de_creditos[n],
                       "total": total, "retirado": sacado[n], "disponible": max(total - sacado[n], 0)})
     return {"filas": filas, "fondo": fondo, "retenido": retenido}
@@ -69,6 +76,10 @@ def inicio():
     disponible = {f["dueno"]: f["disponible"] for f in c["filas"]}
     d = {"dueno": "1", "monto": "", "fecha": hoy().isoformat(), "nota": ""}
     error = ""
+    # Desde "Ganancias por mes" se llega con el retiro ya medio lleno
+    if request.method == "GET":
+        for campo in ("dueno", "monto", "nota"):
+            d[campo] = request.args.get(campo, d[campo])[:255]
 
     if request.method == "POST":
         if not token_valido():
@@ -96,7 +107,7 @@ def inicio():
     mensajes = {"guardado": ("Retiro registrado.", "ok"), "eliminado": ("Retiro eliminado.", "ok")}
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
     historial = Retiro.query.order_by(Retiro.fecha.desc(), Retiro.id.desc()).all()
-    return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=NOMBRES,
+    return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=nombres_duenos(),
                            mensaje=mensaje, tipo=tipo, hoy=hoy().isoformat(), token=token_csrf(),
                            total_retirado=sum(r.monto for r in historial))
 

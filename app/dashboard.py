@@ -5,6 +5,8 @@ from app.creditos import resumen_creditos
 from app.models import Socio
 from app.retiros import cuentas
 from app.socio import calcular as calcular_socio
+from app.ganancias import ganancias_por_mes
+from app.retiros import nombres_duenos
 from app.auth import admin_requerido
 from app.utilidades import leer_fecha, respuesta_csv, hoy
 
@@ -18,8 +20,8 @@ def reparto_en_mano(en_mano):
     ganancias = [f["disponible"] for f in c["filas"]]
     capital = en_mano - sum(ganancias) - socios
     partes = [
-        {"nombre": "Ganancia del Dueño 1", "valor": ganancias[0], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d1"},
-        {"nombre": "Ganancia del Dueño 2", "valor": ganancias[1], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d2"},
+        {"nombre": "Ganancia de " + c["filas"][0]["nombre"], "valor": ganancias[0], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d1"},
+        {"nombre": "Ganancia de " + c["filas"][1]["nombre"], "valor": ganancias[1], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d2"},
         {"nombre": "Socios", "valor": socios, "nota": "Capital recuperado y ganancia que les corresponde por sus perfumes", "clase": "socios"},
         {"nombre": "Capital de Noir", "valor": capital, "nota": "Lo que queda para reinvertir y para gastos del negocio", "clase": "capital"},
     ]
@@ -43,6 +45,8 @@ def inicio():
         "admin_dashboard.html",
         r=resumen,
         reparto=reparto_en_mano(resumen["en_mano"]),
+        ganancias_mes=ganancias_por_mes(12),
+        duenos=nombres_duenos(),
         meses=visibles,
         lotes=resumen_lotes,
         creditos=resumen_creditos(),

@@ -106,6 +106,12 @@ class Pedido(db.Model):
             resto -= parte
         return partes
 
+    def parte_de_monto(self, lineas, monto):
+        """Lo que le toca a un grupo de líneas de un monto cualquiera (por ejemplo, un abono)."""
+        ids = [id(l) for l in lineas]
+        partes = self.repartir(monto)
+        return sum(partes[i] for i, l in enumerate(self.detalles) if id(l) in ids)
+
     def parte_de(self, lineas):
         """(total, cobrado) que le tocan a un grupo de líneas de esta venta."""
         ids = [id(l) for l in lineas]

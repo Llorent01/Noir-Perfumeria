@@ -166,3 +166,46 @@ def test_envio_compartido_validaciones(admin_cliente, perfume):
     datos["compartir_con"] = [str(Credito.query.one().id)]
     assert "envío total" in admin_cliente.post("/admin/creditos/nuevo", data=datos).get_data(as_text=True)
     assert Credito.query.count() == 1
+
+
+def test_ganancias_por_mes_y_retiros(admin_cliente, perfume):
+    from datetime import date, timedelta
+    from app.ganancias import ganancias_por_mes, MESES
+    from app.models import Retiro
+    from app.utilidades import hoy
+    mes_pasado = (hoy().replace(day=1) - timedelta(days=1)).replace(day=10)
+    antepasado = (mes_pasado.replace(day=1) - timedelta(days=1)).replace(day=10)
+    # Cuesta 100.000: con la inicial de 120.000 sobran 20.000 de ganancia en el primer mes
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, costo="100000", envio="0", fecha=antepasado.isoformat()))
+    c = Credito.query.one()
+    # En el mes siguiente paga 60.000 más: todo es ganancia
+    admin_cliente.post(f"/admin/creditos/{c.id}/cuota", data={"token": TOKEN, "monto": "60000", "fecha": mes_pasado.isoformat()})
+
+    filas = {f["mes"]: f for f in ganancias_por_mes(12)}
+    nombre = lambda dia: MESES[dia.month - 1] + " " + str(dia.year)
+    primero, segundo = filas[nombre(antepasado)], filas[nombre(mes_pasado)]
+    # 20.000 de ganancia: 10.000 al fondo y 5.000 para cada dueño
+    assert primero["ganancia"] == {1: 5000, 2: 5000}
+    assert segundo["ganancia"] == {1: 15000, 2: 15000}
+    assert sum(f["ganancia"][1] for f in filas.values()) == calcular(c)["dueno1"] == 20000
+
+    # El dueño 1 retira 8.000: cubre el mes más antiguo (5.000) y 3.000 del siguiente
+    db.session.add(Retiro(fecha=hoy(), dueno=1, monto=8000))
+    db.session.commit()
+    filas = {f["mes"]: f for f in ganancias_por_mes(12)}
+    primero = [f for f in filas.values() if f["ganancia"][1] == 5000][0]
+    segundo = [f for f in filas.values() if f["ganancia"][1] == 15000][0]
+    assert primero["retiro"][1]["estado"] == "retirado" and primero["retiro"][2]["estado"] == "pendiente"
+    assert segundo["retiro"][1] == {"retirado": 3000, "pendiente": 12000, "estado": "parcial"}
+
+    html = admin_cliente.get("/admin/").get_data(as_text=True)
+    assert "Ganancias por mes" in html and "dueno=1&amp;monto=12000" in html
+    # El retiro llega con los datos ya puestos
+    html = admin_cliente.get("/admin/retiros/?dueno=2&monto=5000&nota=Ganancia").get_data(as_text=True)
+    assert 'value="5000"' in html
+
+
+def test_los_duenos_son_los_dos_admins(admin_cliente):
+    from app.retiros import nombres_duenos
+    from app.models import Usuario
+    assert nombres_duenos()[1] == Usuario.query.filter_by(rol="admin").order_by(Usuario.id).first().nombre

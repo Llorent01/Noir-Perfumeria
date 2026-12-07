@@ -69,6 +69,40 @@
     <p class="adm-hint">Las cuatro partes suman el dinero en mano ({{ r.en_mano|pesos }}). Las ganancias salen de lotes y créditos ya pagados; lo que todavía está retenido ({{ reparto.retenido|pesos }}) y el fondo de Noir ({{ reparto.fondo|pesos }}) quedan dentro del capital. Si el capital sale en negativo, hay más ganancias o deudas con socios asignadas que dinero registrado en mano.</p>
   </section>
 
+  {% if ganancias_mes %}
+  <section style="margin-top:2.4rem;">
+    <div class="dash-titulo"><h2>Ganancias por mes</h2><a href="{{ url_for('retiros.inicio') }}">Ver retiros</a></div>
+    <p class="adm-hint">Lo que le tocó a cada dueño en cada mes: la ganancia que se fue cobrando de lotes, créditos y socios después de recuperar el costo, y solo cuando el lote o el crédito ya estaba pagado. Los retiros se van descontando de los meses más antiguos.</p>
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead>
+          <tr><th>Mes</th><th>{{ duenos[1] }}</th><th>Retiro</th><th>{{ duenos[2] }}</th><th>Retiro</th></tr>
+        </thead>
+        <tbody>
+          {% for m in ganancias_mes %}
+          <tr>
+            <td>{{ m.mes }}</td>
+            {% for n in (1, 2) %}
+            {% set rt = m.retiro[n] %}
+            <td class="num">{{ m.ganancia[n]|pesos }}</td>
+            <td>
+              {% if rt.estado == "ninguna" %}<span class="adm-product-meta">—</span>
+              {% elif rt.estado == "retirado" %}<span class="adm-tag">Retirado</span>
+              {% else %}
+                <span class="adm-tag">{{ "Parcial" if rt.estado == "parcial" else "Sin retirar" }}</span>
+                <div class="adm-product-meta">Falta {{ rt.pendiente|pesos }}</div>
+                <a class="adm-btn-edit" style="display:inline-block;margin-top:.4rem;" href="{{ url_for('retiros.inicio', dueno=n, monto=rt.pendiente, nota='Ganancia de ' ~ m.mes) }}">Retirar</a>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
   <div class="dash-doble" style="margin-top:2.4rem;">
     <section class="adm-card">
       <h2>Ingresos y gastos</h2>
