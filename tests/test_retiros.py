@@ -78,10 +78,10 @@ def test_la_mitad_de_noir_en_las_ganancias_del_socio_tambien_cuenta(app, admin_c
 
 def test_eliminar_retiro_devuelve_lo_disponible(admin_cliente, perfume):
     lote_pagado_con_ganancia(perfume)
-    retirar(admin_cliente, 2, 25000)
+    retirar(admin_cliente, 1, 25000)
     retiro = Retiro.query.one()
     admin_cliente.post(f"/admin/retiros/{retiro.id}/eliminar", data={"token": TOKEN})
-    assert Retiro.query.count() == 0 and cuentas()["filas"][1]["disponible"] == 25000
+    assert Retiro.query.count() == 0 and cuentas()["filas"][0]["disponible"] == 25000
 
 
 def test_pantalla_de_retiros_y_acceso(admin_cliente, cliente_normal, perfume):
@@ -121,3 +121,51 @@ def test_quitar_del_lote_conserva_el_gasto(admin_cliente, perfume):
     admin_cliente.post(f"/admin/lotes/{lote.id}/pago/{g.id}/desvincular", data={"token": TOKEN})
     db.session.refresh(g)
     assert g.lote_id is None and Gasto.query.count() == 1
+
+
+def segundo_admin_con_sesion(app):
+    from conftest import crear_usuario, iniciar_sesion, con_token
+    crear_usuario("Segundo Admin", "admin2@noir.co", rol="admin")
+    c = con_token(app.test_client())
+    iniciar_sesion(c, "admin2@noir.co")
+    return c
+
+
+def test_cada_dueno_solo_retira_lo_suyo(app, admin_cliente, perfume):
+    lote_pagado_con_ganancia(perfume)
+    segundo = segundo_admin_con_sesion(app)
+    # El primer admin (dueño 1) no puede retirar la parte del dueño 2
+    r = retirar(admin_cliente, 2, 10000)
+    assert Retiro.query.count() == 0 and "tus propios retiros" in r.get_data(as_text=True)
+    # Ni el segundo la del primero
+    assert "tus propios retiros" in retirar(segundo, 1, 10000).get_data(as_text=True)
+    assert Retiro.query.count() == 0
+    # Cada uno sí puede con la suya
+    retirar(admin_cliente, 1, 10000)
+    retirar(segundo, 2, 5000)
+    assert sorted((r.dueno, r.monto) for r in Retiro.query.all()) == [(1, 10000), (2, 5000)]
+
+
+def test_un_dueno_no_borra_el_retiro_del_otro(app, admin_cliente, perfume):
+    lote_pagado_con_ganancia(perfume)
+    segundo = segundo_admin_con_sesion(app)
+    retirar(segundo, 2, 5000)
+    retiro = Retiro.query.one()
+    assert admin_cliente.post(f"/admin/retiros/{retiro.id}/eliminar", data={"token": TOKEN}).status_code == 403
+    assert Retiro.query.count() == 1
+    segundo.post(f"/admin/retiros/{retiro.id}/eliminar", data={"token": TOKEN})
+    assert Retiro.query.count() == 0
+
+
+def test_la_pantalla_solo_ofrece_retirar_al_dueno_que_la_ve(app, admin_cliente, perfume):
+    lote_pagado_con_ganancia(perfume)
+    segundo_admin_con_sesion(app)
+    html = admin_cliente.get("/admin/retiros/").get_data(as_text=True)
+    assert "(tú)" in html and "Segundo Admin</option>" not in html
+    # Un tercer administrador no es dueño y no puede retirar
+    from conftest import crear_usuario, iniciar_sesion, con_token
+    crear_usuario("Tercer Admin", "admin3@noir.co", rol="admin")
+    tercero = con_token(app.test_client())
+    iniciar_sesion(tercero, "admin3@noir.co")
+    assert "tus propios retiros" in retirar(tercero, 1, 1000).get_data(as_text=True)
+    assert Retiro.query.count() == 0

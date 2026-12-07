@@ -91,7 +91,7 @@
               {% else %}
                 <span class="adm-tag">{{ "Parcial" if rt.estado == "parcial" else "Sin retirar" }}</span>
                 <div class="adm-product-meta">Falta {{ rt.pendiente|pesos }}</div>
-                <a class="adm-btn-edit" style="display:inline-block;margin-top:.4rem;" href="{{ url_for('retiros.inicio', dueno=n, monto=rt.pendiente, nota='Ganancia de ' ~ m.mes) }}">Retirar</a>
+                {% if n == mi_dueno %}<a class="adm-btn-edit" style="display:inline-block;margin-top:.4rem;" href="{{ url_for('retiros.inicio', dueno=n, monto=rt.pendiente, nota='Ganancia de ' ~ m.mes) }}">Retirar</a>{% endif %}
               {% endif %}
             </td>
             {% endfor %}

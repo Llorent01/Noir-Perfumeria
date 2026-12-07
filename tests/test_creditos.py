@@ -200,6 +200,8 @@ def test_ganancias_por_mes_y_retiros(admin_cliente, perfume):
 
     html = admin_cliente.get("/admin/").get_data(as_text=True)
     assert "Ganancias por mes" in html and "dueno=1&amp;monto=12000" in html
+    # El botón Retirar solo sale en la columna del dueño que está viendo la pantalla
+    assert "dueno=2&amp;monto" not in html
     # El retiro llega con los datos ya puestos
     html = admin_cliente.get("/admin/retiros/?dueno=2&monto=5000&nota=Ganancia").get_data(as_text=True)
     assert 'value="5000"' in html

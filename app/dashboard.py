@@ -6,7 +6,8 @@ from app.models import Socio
 from app.retiros import cuentas
 from app.socio import calcular as calcular_socio
 from app.ganancias import ganancias_por_mes
-from app.retiros import nombres_duenos
+from flask_login import current_user
+from app.retiros import nombres_duenos, dueno_de
 from app.auth import admin_requerido
 from app.utilidades import leer_fecha, respuesta_csv, hoy
 
@@ -47,6 +48,7 @@ def inicio():
         reparto=reparto_en_mano(resumen["en_mano"]),
         ganancias_mes=ganancias_por_mes(12),
         duenos=nombres_duenos(),
+        mi_dueno=dueno_de(current_user),
         meses=visibles,
         lotes=resumen_lotes,
         creditos=resumen_creditos(),

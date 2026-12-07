@@ -22,6 +22,15 @@ def nombres_duenos():
     return nombres
 
 
+def dueno_de(usuario):
+    """1 o 2 si el usuario es uno de los dos dueños; None si no lo es."""
+    admins = Usuario.query.filter_by(rol="admin").order_by(Usuario.id).limit(2).all()
+    for n, admin in enumerate(admins, start=1):
+        if admin.id == usuario.id:
+            return n
+    return None
+
+
 def cuentas():
     """Lo que le ha tocado a cada dueño, lo que ya sacó y lo que puede sacar ahora."""
     de_lotes = {1: 0, 2: 0}
@@ -74,11 +83,13 @@ def cuentas():
 def inicio():
     c = cuentas()
     disponible = {f["dueno"]: f["disponible"] for f in c["filas"]}
-    d = {"dueno": "1", "monto": "", "fecha": hoy().isoformat(), "nota": ""}
+    # Cada dueño solo puede retirar su propia plata
+    mi_dueno = dueno_de(current_user)
+    d = {"dueno": str(mi_dueno or 1), "monto": "", "fecha": hoy().isoformat(), "nota": ""}
     error = ""
     # Desde "Ganancias por mes" se llega con el retiro ya medio lleno
     if request.method == "GET":
-        for campo in ("dueno", "monto", "nota"):
+        for campo in ("monto", "nota"):
             d[campo] = request.args.get(campo, d[campo])[:255]
 
     if request.method == "POST":
@@ -87,8 +98,8 @@ def inicio():
         d = {campo: request.form.get(campo, "").strip() for campo in d}
         fecha = leer_fecha(d["fecha"])
 
-        if d["dueno"] not in ("1", "2"):
-            error = "Elige quién retira."
+        if mi_dueno is None or d["dueno"] != str(mi_dueno):
+            error = "Solo puedes registrar tus propios retiros."
         elif not (d["monto"].isdigit() and int(d["monto"]) > 0):
             error = "El monto debe ser un número entero mayor a 0."
         elif int(d["monto"]) > disponible[int(d["dueno"])]:
@@ -107,7 +118,7 @@ def inicio():
     mensajes = {"guardado": ("Retiro registrado.", "ok"), "eliminado": ("Retiro eliminado.", "ok")}
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
     historial = Retiro.query.order_by(Retiro.fecha.desc(), Retiro.id.desc()).all()
-    return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=nombres_duenos(),
+    return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=nombres_duenos(), mi_dueno=mi_dueno,
                            mensaje=mensaje, tipo=tipo, hoy=hoy().isoformat(), token=token_csrf(),
                            total_retirado=sum(r.monto for r in historial))
 
@@ -120,6 +131,9 @@ def eliminar(id):
     retiro = db.session.get(Retiro, id)
     if retiro is None:
         abort(404)
+    # Un retiro solo lo puede borrar el dueño al que pertenece
+    if retiro.dueno != dueno_de(current_user):
+        abort(403)
     db.session.delete(retiro)
     db.session.commit()
     return redirect(url_for("retiros.inicio", msg="eliminado"))

@@ -54,8 +54,10 @@
         <div class="field">
           <label for="dueno">Quién retira</label>
           <select id="dueno" name="dueno">
-            {% for n, nombre in nombres.items() %}<option value="{{ n }}" {% if d.dueno == n|string %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+            {% if mi_dueno %}<option value="{{ mi_dueno }}" selected>{{ nombres[mi_dueno] }} (tú)</option>
+            {% else %}<option value="">No eres uno de los dos dueños</option>{% endif %}
           </select>
+          <p class="adm-hint">Cada dueño solo puede retirar su propia ganancia.</p>
         </div>
         <div class="field">
           <label for="monto">Monto</label>
@@ -92,10 +94,12 @@
           <td>{{ r.nota or "—" }}</td>
           <td>
             <div class="adm-actions">
+              {% if r.dueno == mi_dueno %}
               <form method="post" action="{{ url_for('retiros.eliminar', id=r.id) }}" onsubmit="return confirm('¿Eliminar este retiro?');">
                 <input type="hidden" name="token" value="{{ token }}">
                 <button type="submit" class="adm-btn-del">Eliminar</button>
               </form>
+              {% endif %}
             </div>
           </td>
         </tr>
