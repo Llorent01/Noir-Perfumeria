@@ -33,3 +33,17 @@ def test_dashboard_muestra_mes_a_mes_y_csv(admin_cliente, perfume):
 
 def test_mensual_csv_exige_admin(cliente_normal):
     assert cliente_normal.get("/admin/mensual.csv").status_code in (302, 403)
+
+
+def test_reparto_del_dinero_en_mano(admin_cliente, perfume):
+    from app.dashboard import reparto_en_mano
+    from app.finanzas import resumen
+    from tests.test_creditos import crear
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, inicial="240000", precio="240000"))
+    r = resumen()
+    reparto = reparto_en_mano(r["en_mano"])
+    assert sum(p["valor"] for p in reparto["partes"]) == r["en_mano"]
+    assert [p["nombre"] for p in reparto["partes"]][-1] == "Capital de Noir"
+    # El crédito se pagó por completo con plata de Noir: la ganancia (240-120-15 = 105.000) se reparte
+    assert reparto["partes"][0]["valor"] + reparto["partes"][1]["valor"] == 52500
+    assert "¿De quién es el dinero en mano?" in admin_cliente.get("/admin/").get_data(as_text=True)

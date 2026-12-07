@@ -52,7 +52,24 @@
     </div>
   </div>
 
-  <div class="dash-doble">
+  <section style="margin-top:2.4rem;">
+    <div class="dash-titulo"><h2>¿De quién es el dinero en mano?</h2><a href="{{ url_for('retiros.inicio') }}">Ver retiros</a></div>
+    <div class="reparto-barra" aria-hidden="true">
+      {% for p in reparto.partes %}{% if p.porcentaje > 0 %}<span class="reparto-{{ p.clase }}" style="width: {{ p.porcentaje }}%"></span>{% endif %}{% endfor %}
+    </div>
+    <div class="comp-grid reparto-grid">
+      {% for p in reparto.partes %}
+      <div class="comp">
+        <div class="kpi-label"><i class="reparto-punto reparto-{{ p.clase }}"></i> {{ p.nombre }}</div>
+        <div class="comp-valor {{ 'neg' if p.valor < 0 }}">{{ p.valor|pesos }}</div>
+        <div class="comp-nota">{{ p.nota }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="adm-hint">Las cuatro partes suman el dinero en mano ({{ r.en_mano|pesos }}). Las ganancias salen de lotes y créditos ya pagados; lo que todavía está retenido ({{ reparto.retenido|pesos }}) y el fondo de Noir ({{ reparto.fondo|pesos }}) quedan dentro del capital. Si el capital sale en negativo, hay más ganancias o deudas con socios asignadas que dinero registrado en mano.</p>
+  </section>
+
+  <div class="dash-doble" style="margin-top:2.4rem;">
     <section class="adm-card">
       <h2>Ingresos y gastos</h2>
       <p class="adm-card-sub">Dinero cobrado contra dinero gastado en los últimos 6 meses.</p>

@@ -2,10 +2,31 @@ from datetime import date
 from flask import Blueprint, render_template, request
 from app import finanzas
 from app.creditos import resumen_creditos
+from app.models import Socio
+from app.retiros import cuentas
+from app.socio import calcular as calcular_socio
 from app.auth import admin_requerido
 from app.utilidades import leer_fecha, respuesta_csv, hoy
 
 dashboard = Blueprint("dashboard", __name__, url_prefix="/admin")
+
+
+def reparto_en_mano(en_mano):
+    """De la plata que hay en mano, cuánto le toca a cada cosa: ganancias de cada dueño, socios y capital de Noir."""
+    c = cuentas()
+    socios = sum(calcular_socio(s)["socio_total"] for s in Socio.query.all())
+    ganancias = [f["disponible"] for f in c["filas"]]
+    capital = en_mano - sum(ganancias) - socios
+    partes = [
+        {"nombre": "Ganancia del Dueño 1", "valor": ganancias[0], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d1"},
+        {"nombre": "Ganancia del Dueño 2", "valor": ganancias[1], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d2"},
+        {"nombre": "Socios", "valor": socios, "nota": "Capital recuperado y ganancia que les corresponde por sus perfumes", "clase": "socios"},
+        {"nombre": "Capital de Noir", "valor": capital, "nota": "Lo que queda para reinvertir y para gastos del negocio", "clase": "capital"},
+    ]
+    total_positivo = sum(p["valor"] for p in partes if p["valor"] > 0)
+    for p in partes:
+        p["porcentaje"] = p["valor"] * 100 // total_positivo if total_positivo and p["valor"] > 0 else 0
+    return {"partes": partes, "retenido": c["retenido"], "fondo": c["fondo"]}
 
 
 @dashboard.route("/")
@@ -17,9 +38,11 @@ def inicio():
     con_datos = [i for i, m in enumerate(meses) if m["vendido"] or m["cobrado"] or m["gastos"]]
     hasta = max(con_datos) + 1 if con_datos else 2
     visibles = meses[:max(hasta, 2)]
+    resumen = finanzas.resumen()
     return render_template(
         "admin_dashboard.html",
-        r=finanzas.resumen(),
+        r=resumen,
+        reparto=reparto_en_mano(resumen["en_mano"]),
         meses=visibles,
         lotes=resumen_lotes,
         creditos=resumen_creditos(),

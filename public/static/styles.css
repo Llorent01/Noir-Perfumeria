@@ -1414,3 +1414,15 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 input[type=number]::-webkit-outer-spin-button,
 input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .field .lote-opcion{ justify-content:flex-start; text-transform:none; letter-spacing:normal; font-size:.85rem; }
+
+/* Reparto del dinero en mano */
+.reparto-barra{ display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--line); margin-bottom:1.2rem; }
+.reparto-barra span{ display:block; height:100%; }
+.reparto-punto{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:.4rem; }
+.reparto-d1{ background:#c9a96e; }
+.reparto-d2{ background:#e6d3a8; }
+.reparto-socios{ background:#7f8fa6; }
+.reparto-capital{ background:#5a6b57; }
+.reparto-grid{ grid-template-columns:repeat(4,1fr); }
+@media (max-width:900px){ .reparto-grid{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:520px){ .reparto-grid{ grid-template-columns:1fr; } }
