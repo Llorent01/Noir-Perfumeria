@@ -1,4 +1,6 @@
 from flask import Blueprint, render_template, jsonify, Response, abort, request
+from sqlalchemy.orm import selectinload
+from app.models import PerfumeNota
 from app.notas import piramide_de
 from sqlalchemy import func
 from app.database import db
@@ -36,7 +38,8 @@ def inicio():
 def api_perfumes():
     lista = []
     destacados = ids_mas_vendidos()
-    for p in Perfume.query.order_by(Perfume.id).all():
+    carga = [selectinload(Perfume.tamanos), selectinload(Perfume.piramide).selectinload(PerfumeNota.nota)]
+    for p in Perfume.query.options(*carga).order_by(Perfume.id).all():
         perfume = {
             "id": p.id,
             "image": p.url_imagen,
