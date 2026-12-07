@@ -455,6 +455,127 @@ function attachCatalogCardEvents(){ attachAllCardEvents(catalogGrid); }
 /* ============================================================
    MODAL
    ============================================================ */
+// ---------- Pirámide olfativa ----------
+const NIVELES_NOTAS = [
+  { k: "salida",  titulo: "Salida",  ayuda: "Lo primero que se huele" },
+  { k: "corazon", titulo: "Corazón", ayuda: "El carácter del perfume" },
+  { k: "base",    titulo: "Base",    ayuda: "Lo que queda en la piel" }
+];
+let notaActiva = null;
+
+function renderPiramide(p){
+  const caja = $("#modalPiramide");
+  const niveles = $("#piramideNiveles");
+  niveles.textContent = "";
+  notaActiva = null;
+  cerrarPanelNota();
+  const pir = p.pyramid || {};
+  const hay = NIVELES_NOTAS.some(n => (pir[n.k] || []).length);
+  caja.hidden = !hay;
+  // si hay pirámide, el texto libre sobra
+  $("#modalNotesBox").hidden = hay || !p.notes;
+  if (!hay) return;
+
+  let retraso = 0;
+  NIVELES_NOTAS.forEach(n => {
+    const notas = pir[n.k] || [];
+    if (!notas.length) return;
+    const fila = document.createElement("div");
+    fila.className = "piramide-nivel";
+    const cab = document.createElement("div");
+    cab.className = "piramide-cab";
+    cab.innerHTML = "<span class='piramide-linea'></span>";
+    const t = document.createElement("span");
+    t.className = "piramide-titulo";
+    t.textContent = n.titulo;
+    const a = document.createElement("span");
+    a.className = "piramide-ayuda";
+    a.textContent = n.ayuda;
+    cab.append(t, a);
+    const lista = document.createElement("div");
+    lista.className = "piramide-notas";
+    notas.forEach(nota => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "nota-chip";
+      b.textContent = nota.n;
+      b.dataset.k = nota.k;
+      b.style.setProperty("--d", (retraso++ * 60) + "ms");
+      b.addEventListener("click", () => abrirNota(nota, b));
+      lista.appendChild(b);
+    });
+    fila.append(cab, lista);
+    niveles.appendChild(fila);
+  });
+}
+
+function cerrarPanelNota(){
+  $("#notaPanel").classList.remove("open");
+  document.querySelectorAll(".nota-chip.activa").forEach(c => c.classList.remove("activa"));
+}
+
+function abrirNota(nota, boton){
+  // tocar la nota activa otra vez la cierra
+  if (notaActiva === nota.k){
+    notaActiva = null;
+    cerrarPanelNota();
+    return;
+  }
+  notaActiva = nota.k;
+  document.querySelectorAll(".nota-chip.activa").forEach(c => c.classList.remove("activa"));
+  boton.classList.add("activa");
+
+  const otros = PRODUCTS.filter(x => x.id !== modalProductId &&
+    NIVELES_NOTAS.some(n => ((x.pyramid || {})[n.k] || []).some(y => y.k === nota.k)));
+
+  const dentro = $("#notaPanelInner");
+  dentro.textContent = "";
+  const titulo = document.createElement("p");
+  titulo.className = "nota-panel-titulo";
+  titulo.textContent = otros.length
+    ? "Otros perfumes de Noir con " + nota.n
+    : "Por ahora " + nota.n + " solo está en este perfume";
+  dentro.appendChild(titulo);
+
+  if (otros.length){
+    const fila = document.createElement("div");
+    fila.className = "nota-mini-fila";
+    otros.forEach((x, i) => {
+      const m = document.createElement("button");
+      m.type = "button";
+      m.className = "nota-mini";
+      m.style.setProperty("--d", (i * 70) + "ms");
+      const img = document.createElement("img");
+      img.src = x.image;
+      img.alt = "";
+      img.loading = "lazy";
+      const marca = document.createElement("span");
+      marca.className = "nota-mini-marca";
+      marca.textContent = x.brand;
+      const nom = document.createElement("span");
+      nom.className = "nota-mini-nombre";
+      nom.textContent = x.name;
+      m.append(img, marca, nom);
+      m.addEventListener("click", () => cambiarPerfumeModal(x.id));
+      fila.appendChild(m);
+    });
+    dentro.appendChild(fila);
+  }
+  $("#notaPanel").classList.add("open");
+}
+
+// Pasa a otro perfume con un desvanecido suave y vuelve arriba
+function cambiarPerfumeModal(id){
+  const caja = $("#modalBox");
+  caja.classList.add("cambiando");
+  setTimeout(() => {
+    openModal(id);
+    caja.scrollTop = 0;
+    $(".modal-body")?.scrollTo?.(0, 0);
+    caja.classList.remove("cambiando");
+  }, 260);
+}
+
 function openModal(id){
   modalProductId = id;
   const p = byId(id);
@@ -471,6 +592,7 @@ function openModal(id){
   $("#modalName").textContent = p.name;
   $("#modalDesc").textContent = p.desc;
   $("#modalNotes").textContent = p.notes;
+  renderPiramide(p);
 
   renderModalVariants();
 

@@ -1,5 +1,6 @@
 import os
 import secrets
+from app.notas import NIVELES, leer_lista, guardar_piramide, texto_de_nivel
 from flask import Blueprint, render_template, request, redirect, url_for, session, abort
 from sqlalchemy.exc import IntegrityError
 from app.auth import admin_requerido
@@ -89,7 +90,7 @@ def formulario(id=0):
 
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
-         "socio_id": "", "ml_frasco": "100"}
+         "socio_id": "", "ml_frasco": "100", "notas_salida": "", "notas_corazon": "", "notas_base": ""}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
@@ -97,6 +98,8 @@ def formulario(id=0):
         for campo in ["nombre", "marca", "genero", "familia", "familia_tag", "notas",
                       "descripcion", "imagen", "mas_vendido", "disponible", "socio_id"]:
             d[campo] = getattr(perfume, campo) or ""
+        for nivel in NIVELES:
+            d["notas_" + nivel] = texto_de_nivel(perfume, nivel)
         for t in perfume.tamanos:
             if t.ml > 20:
                 d["precio100"] = t.precio
@@ -113,6 +116,9 @@ def formulario(id=0):
         for campo in ["nombre", "marca", "familia", "familia_tag", "notas", "descripcion"]:
             d[campo] = request.form.get(campo, "").strip()
         d["genero"] = request.form.get("genero", "")
+        piramide = {}
+        for nivel in NIVELES:
+            d["notas_" + nivel] = request.form.get("notas_" + nivel, "").strip()
         d["mas_vendido"] = 1 if request.form.get("mas_vendido") else 0
         d["disponible"] = 1 if request.form.get("disponible") else 0
         d["socio_id"] = request.form.get("socio_id", "")
@@ -120,7 +126,14 @@ def formulario(id=0):
             d["precio" + str(ml)] = request.form.get("precio" + str(ml), "").strip()
         d["ml_frasco"] = request.form.get("ml_frasco", "100").strip() or "100"
 
-        if d["nombre"] == "" or d["marca"] == "" or d["familia"] == "" or d["familia_tag"] == "":
+        for nivel in NIVELES:
+            piramide[nivel], mal = leer_lista(d["notas_" + nivel])
+            if mal and error == "":
+                error = mal
+
+        if error != "":
+            pass
+        elif d["nombre"] == "" or d["marca"] == "" or d["familia"] == "" or d["familia_tag"] == "":
             error = "Completa nombre, marca, familia y tipo de fragancia."
         elif d["genero"] not in GENEROS:
             error = "Elige un género válido."
@@ -172,6 +185,7 @@ def formulario(id=0):
                 perfume.familia_tag = d["familia_tag"]
                 perfume.notas = d["notas"]
                 perfume.descripcion = d["descripcion"]
+                guardar_piramide(perfume, piramide)
                 if datos_imagen is not None:
                     perfume.imagen_datos = datos_imagen
                     perfume.imagen_tipo = tipo_imagen

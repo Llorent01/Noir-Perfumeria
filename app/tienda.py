@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, jsonify, Response, abort, request
+from app.notas import piramide_de
 from sqlalchemy import func
 from app.database import db
 from app.models import Perfume, Resena
@@ -45,6 +46,7 @@ def api_perfumes():
             "family": p.familia,
             "familyTag": p.familia_tag,
             "notes": p.notas,
+            "pyramid": piramide_de(p),
             "desc": p.descripcion,
             "bestSeller": p.id in destacados,
             "inStock": p.disponible == 1

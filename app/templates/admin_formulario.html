@@ -55,8 +55,22 @@
               <input type="text" id="familia" name="familia" value="{{ d.familia }}" required>
             </div>
             <div class="field full">
-              <label for="notas">Notas de la fragancia</label>
+              <label for="notas_salida">Notas de salida</label>
+              <input type="text" id="notas_salida" name="notas_salida" maxlength="400" value="{{ d.notas_salida }}" placeholder="manzana, lavanda, bergamota">
+              <p class="adm-hint">Es lo primero que se huele. Separa las notas con comas; cada nota se escribe igual en todos los perfumes, así los clientes pueden ver otros perfumes con la misma nota.</p>
+            </div>
+            <div class="field full">
+              <label for="notas_corazon">Notas de corazón</label>
+              <input type="text" id="notas_corazon" name="notas_corazon" maxlength="400" value="{{ d.notas_corazon }}" placeholder="sandía, cedro, cálamo aromático">
+            </div>
+            <div class="field full">
+              <label for="notas_base">Notas de base</label>
+              <input type="text" id="notas_base" name="notas_base" maxlength="400" value="{{ d.notas_base }}" placeholder="ámbar, sándalo, pachulí">
+            </div>
+            <div class="field full">
+              <label for="notas">Notas en texto libre (opcional)</label>
               <textarea id="notas" name="notas" rows="2">{{ d.notas }}</textarea>
+              <p class="adm-hint">Solo se muestra en la tienda si el perfume no tiene pirámide.</p>
             </div>
             <div class="field full">
               <label for="descripcion">Descripción</label>

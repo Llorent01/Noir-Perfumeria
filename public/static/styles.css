@@ -1453,3 +1453,33 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
   .adm-menu.abierto .adm-menu-lista{ display:block; }
 }
 .adm-menu-btn{ -webkit-tap-highlight-color: transparent; -webkit-appearance:none; appearance:none; border-radius:0; }
+
+
+/* ---------- Pirámide olfativa ---------- */
+.piramide{margin:22px 0 6px}
+.piramide h4{font-family:var(--font-body);font-size:.68rem;font-weight:400;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+.piramide[hidden],.modal-notes[hidden]{display:none}
+.piramide-nivel{margin-bottom:16px}
+.piramide-cab{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.piramide-linea{width:18px;height:1px;background:var(--accent);align-self:center}
+.piramide-titulo{font-family:var(--font-display);font-size:1.15rem;color:var(--cream)}
+.piramide-ayuda{font-size:.72rem;color:var(--muted);letter-spacing:.04em}
+.piramide-notas{display:flex;flex-wrap:wrap;gap:8px}
+.nota-chip{font-family:var(--font-body);font-size:.8rem;letter-spacing:.04em;color:var(--bone);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 15px;cursor:pointer;text-transform:capitalize;opacity:0;transform:translateY(6px);animation:notaEntra .6s var(--ease) forwards;animation-delay:var(--d,0ms);transition:border-color .45s var(--ease),color .45s var(--ease),background .45s var(--ease)}
+.nota-chip:hover,.nota-chip:focus-visible{border-color:var(--accent);color:var(--cream);outline:none}
+.nota-chip.activa{border-color:var(--accent);background:var(--accent-soft);color:var(--cream)}
+@keyframes notaEntra{to{opacity:1;transform:none}}
+
+.nota-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .6s var(--ease),opacity .5s var(--ease),margin .6s var(--ease)}
+.nota-panel.open{grid-template-rows:1fr;opacity:1;margin-top:6px}
+.nota-panel-inner{overflow:hidden;min-height:0}
+.nota-panel-titulo{margin:12px 0 12px;padding-top:14px;border-top:1px solid var(--line);font-family:var(--font-display);font-style:italic;font-size:1.05rem;color:var(--bone)}
+.nota-mini-fila{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.nota-mini{flex:0 0 112px;scroll-snap-align:start;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:10px 8px;text-align:center;cursor:pointer;color:var(--cream);font-family:var(--font-body);opacity:0;transform:translateY(8px);transition:border-color .45s var(--ease),transform .45s var(--ease)}
+.nota-panel.open .nota-mini{animation:notaEntra .6s var(--ease) forwards;animation-delay:var(--d,0ms)}
+.nota-mini:hover,.nota-mini:focus-visible{border-color:var(--accent);outline:none}
+.nota-mini img{width:100%;height:88px;object-fit:contain;display:block;margin-bottom:8px}
+.nota-mini-marca{display:block;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.nota-mini-nombre{display:block;font-family:var(--font-display);font-size:.95rem;line-height:1.15;margin-top:3px}
+#modalBox{transition:opacity .26s var(--ease)}
+#modalBox.cambiando{opacity:0}

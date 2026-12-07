@@ -41,6 +41,8 @@ class Perfume(db.Model):
 
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
     socio = db.relationship("Socio")
+    # Pirámide olfativa: notas de salida, corazón y base
+    piramide = db.relationship("PerfumeNota", backref="perfume", cascade="all, delete-orphan", order_by="PerfumeNota.orden")
 
     @property
     def frasco(self):
@@ -355,3 +357,25 @@ class Credito(db.Model):
 
     pedido = db.relationship("Pedido", backref=db.backref("credito", uselist=False, cascade="all, delete-orphan"))
     gastos = db.relationship("Gasto", backref="credito", cascade="all, delete-orphan", order_by="Gasto.fecha")
+
+
+class Nota(db.Model):
+    # Cada nota se guarda una sola vez (ámbar, lavanda...) y se comparte entre todos los perfumes que la tienen
+    __tablename__ = "notas"
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(40), nullable=False)
+    # Nombre sin tildes ni mayúsculas: "Ámbar" y "ambar" son la misma nota
+    clave = db.Column(db.String(40), nullable=False, unique=True)
+
+
+class PerfumeNota(db.Model):
+    __tablename__ = "perfume_notas"
+
+    perfume_id = db.Column(db.Integer, db.ForeignKey("perfumes.id", ondelete="CASCADE"), primary_key=True)
+    nota_id = db.Column(db.Integer, db.ForeignKey("notas.id", ondelete="CASCADE"), primary_key=True)
+    # salida, corazon o base
+    nivel = db.Column(db.String(10), nullable=False)
+    orden = db.Column(db.SmallInteger, nullable=False, default=0)
+
+    nota = db.relationship("Nota")
