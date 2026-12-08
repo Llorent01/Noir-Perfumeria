@@ -61,7 +61,10 @@ def api_perfumes():
             else:
                 perfume["price" + str(t.ml)] = t.precio
         lista.append(perfume)
-    return jsonify(lista)
+    respuesta = jsonify(lista)
+    # La tienda guarda la lista 30 segundos para abrir más rápido
+    respuesta.headers["Cache-Control"] = "public, max-age=0, s-maxage=30, stale-while-revalidate=120"
+    return respuesta
 
 
 @tienda.route("/imagen/<int:id>")
