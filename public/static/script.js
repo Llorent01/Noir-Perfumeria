@@ -829,9 +829,20 @@ function showToast(text){
    MOBILE NAV / SEARCH
    ============================================================ */
 function initNav(){
-  $("#navToggle").addEventListener("click", () => $("#mobileNav").classList.add("open"));
-  $("#navClose").addEventListener("click", () => $("#mobileNav").classList.remove("open"));
-  $$("#mobileNav a").forEach(a => a.addEventListener("click", () => $("#mobileNav").classList.remove("open")));
+  // con el menú abierto la página de atrás no debe moverse
+  function abrirMenu(){
+    $("#mobileNav").classList.add("open");
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+  }
+  function cerrarMenu(){
+    $("#mobileNav").classList.remove("open");
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }
+  $("#navToggle").addEventListener("click", abrirMenu);
+  $("#navClose").addEventListener("click", cerrarMenu);
+  $$("#mobileNav a").forEach(a => a.addEventListener("click", cerrarMenu));
 
   $("#searchToggle").addEventListener("click", () => {
     $("#searchWrap").classList.toggle("open");

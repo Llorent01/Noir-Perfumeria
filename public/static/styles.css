@@ -1487,3 +1487,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
 /* La imagen del modal ya no se estira cuando la pirámide alarga la tarjeta */
 .modal-media{ align-self:start; position:sticky; top:0; height:min(88vh, 620px); }
 @media (max-width: 760px){ .modal-media{ position:relative; height:300px; } }
+
+/* El menú del celular no deja pasar el scroll a la página de atrás */
+.mobile-nav{ overscroll-behavior:contain; overflow-y:auto; touch-action:pan-y; }
