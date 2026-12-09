@@ -1,10 +1,9 @@
 import os
 import secrets
-from app.imagenes import optimizar, optimizar_perfume
+from app.imagenes import optimizar
 from app.notas import NIVELES, leer_lista, guardar_piramide, texto_de_nivel
 from flask import Blueprint, render_template, request, redirect, url_for, session, abort
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import undefer
 from app.auth import admin_requerido
 from app.seguridad import token_csrf, token_valido
 from app.database import db
@@ -72,26 +71,12 @@ def panel():
         "eliminado": ("Perfume eliminado.", "ok"),
         "guardado": ("Perfume guardado.", "ok"),
         "conpedidos": ("No se puede eliminar: el perfume tiene ventas o compras de inventario registradas.", "error"),
-        "error": ("No se pudo completar la acción.", "error"),
-        "fotos": ("Fotos optimizadas: " + request.args.get("n", "0") + ".", "ok")
+        "error": ("No se pudo completar la acción.", "error")
     }
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
 
     return render_template("admin_lista.html", perfumes=perfumes, buscar=buscar,
                            datos=datos, mensaje=mensaje, tipo=tipo, destacados=destacados, token=token_csrf())
-
-
-@admin.route("/perfumes/optimizar-fotos", methods=["POST"])
-@admin_requerido
-def optimizar_fotos():
-    if not token_valido():
-        abort(400)
-    cambiadas = 0
-    for p in Perfume.query.options(undefer(Perfume.imagen_datos)).all():
-        if optimizar_perfume(p):
-            cambiadas += 1
-    db.session.commit()
-    return redirect(url_for("admin.panel", msg="fotos", n=cambiadas))
 
 
 @admin.route("/perfume/nuevo", methods=["GET", "POST"], defaults={"id": 0})

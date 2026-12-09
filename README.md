@@ -189,7 +189,7 @@ Los pasos exactos dependen del hosting; revisa su documentación.
 
 - **`/prueba-bd` da error:** revisa que MySQL esté encendido en XAMPP y que el `.env` tenga los datos correctos.
 - **phpMyAdmin dice "Host 'localhost' is not allowed to connect":** los usuarios internos de MariaDB se dañaron (suele pasar tras un cierre brusco). Haz una copia de `C:\xampp\mysql\data` y restaura la carpeta `mysql` desde `C:\xampp\mysql\backup`, sin tocar la carpeta `noir` ni `ibdata1`.
-- **Las imágenes de un perfume no salen:** copia las fotos a `public/static/img/Perfume 100ml/` o súbelas desde el formulario del perfume (las subidas se guardan en la base de datos).
+- **Las imágenes de un perfume no salen:** súbelas desde el formulario del perfume (se guardan en la base de datos y se achican solas).
 
 ## Fotos de perfumes y publicación en línea
 

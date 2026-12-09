@@ -26,15 +26,3 @@ def optimizar(datos, tipo):
     except Exception:
         return datos, tipo
 
-
-def optimizar_perfume(perfume):
-    """Para fotos que ya están en la base de datos. Devuelve True si cambió algo."""
-    if not perfume.imagen_datos:
-        return False
-    datos, tipo = optimizar(perfume.imagen_datos, perfume.imagen_tipo)
-    if datos is perfume.imagen_datos:
-        return False
-    perfume.imagen_datos = datos
-    perfume.imagen_tipo = tipo
-    perfume.imagen = "db:" + secrets.token_hex(4)
-    return True
