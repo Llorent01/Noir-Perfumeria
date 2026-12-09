@@ -120,3 +120,24 @@ def test_foto_grande_se_achica_al_subirla(app, admin_cliente):
     assert p.imagen_tipo == "webp" and len(p.imagen_datos) < len(original)
     assert max(Image.open(io.BytesIO(p.imagen_datos)).size) <= 1000
 
+
+
+def test_oferta_del_frasco_aparece_en_la_api(app, admin_cliente, perfume):
+    r = enviar(admin_cliente, f"/admin/perfume/{perfume.id}/editar", precio100="200000",
+               precio_oferta="170000", etiqueta_oferta="Precio navideño", imagen=(None, ""))
+    assert r.status_code == 302
+    dato = [d for d in admin_cliente.get("/api/perfumes").get_json() if d["id"] == perfume.id][0]
+    assert dato["full100"] == 200000 and dato["offer100"] == 170000 and dato["offerLabel"] == "Precio navideño"
+    # al vaciar el campo se quita la oferta
+    enviar(admin_cliente, f"/admin/perfume/{perfume.id}/editar", precio100="200000", precio_oferta="", imagen=(None, ""))
+    dato = [d for d in admin_cliente.get("/api/perfumes").get_json() if d["id"] == perfume.id][0]
+    assert "offer100" not in dato
+
+
+def test_oferta_mayor_al_precio_normal_no_se_guarda(app, admin_cliente, perfume):
+    r = enviar(admin_cliente, f"/admin/perfume/{perfume.id}/editar", precio100="200000",
+               precio_oferta="250000", imagen=(None, ""))
+    assert r.status_code == 200
+    r = enviar(admin_cliente, f"/admin/perfume/{perfume.id}/editar", precio100="",
+               precio_oferta="100", imagen=(None, ""))
+    assert r.status_code == 200

@@ -91,13 +91,15 @@ def formulario(id=0):
 
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
-         "socio_id": "", "ml_frasco": "100", "notas_salida": "", "notas_corazon": "", "notas_base": ""}
+         "socio_id": "", "ml_frasco": "100", "notas_salida": "", "notas_corazon": "", "notas_base": "",
+         "precio_oferta": "", "etiqueta_oferta": ""}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
     if perfume:
         for campo in ["nombre", "marca", "genero", "familia", "familia_tag", "notas",
-                      "descripcion", "imagen", "mas_vendido", "disponible", "socio_id"]:
+                      "descripcion", "imagen", "mas_vendido", "disponible", "socio_id",
+                      "precio_oferta", "etiqueta_oferta"]:
             d[campo] = getattr(perfume, campo) or ""
         for nivel in NIVELES:
             d["notas_" + nivel] = texto_de_nivel(perfume, nivel)
@@ -126,6 +128,8 @@ def formulario(id=0):
         for ml in TAMANOS:
             d["precio" + str(ml)] = request.form.get("precio" + str(ml), "").strip()
         d["ml_frasco"] = request.form.get("ml_frasco", "100").strip() or "100"
+        d["precio_oferta"] = request.form.get("precio_oferta", "").strip()
+        d["etiqueta_oferta"] = request.form.get("etiqueta_oferta", "").strip()
 
         for nivel in NIVELES:
             piramide[nivel], mal = leer_lista(d["notas_" + nivel])
@@ -147,6 +151,16 @@ def formulario(id=0):
                 valor = str(d["precio" + str(ml)])
                 if valor != "" and not precio_valido(valor):
                     error = "Los precios opcionales deben ser números enteros o quedar vacíos."
+            oferta = str(d["precio_oferta"])
+            if error == "" and oferta != "":
+                if not precio_valido(oferta):
+                    error = "El precio de oferta debe ser un número entero."
+                elif not precio_valido(str(d["precio100"])):
+                    error = "Para poner una oferta primero escribe el precio del frasco completo."
+                elif int(oferta) >= int(d["precio100"]):
+                    error = "El precio de oferta debe ser menor que el precio normal del frasco."
+                elif len(d["etiqueta_oferta"]) > 40:
+                    error = "La etiqueta de la oferta puede tener máximo 40 letras."
 
         if error == "" and str(d["precio100"]) != "":
             if not d["ml_frasco"].isdigit() or not (21 <= int(d["ml_frasco"]) <= 1000):
@@ -186,6 +200,9 @@ def formulario(id=0):
                 perfume.notas = d["notas"]
                 perfume.descripcion = d["descripcion"]
                 guardar_piramide(perfume, piramide)
+                hay_oferta = str(d["precio_oferta"]) != ""
+                perfume.precio_oferta = int(d["precio_oferta"]) if hay_oferta else None
+                perfume.etiqueta_oferta = (d["etiqueta_oferta"] or None) if hay_oferta else None
                 if datos_imagen is not None:
                     perfume.imagen_datos = datos_imagen
                     perfume.imagen_tipo = tipo_imagen

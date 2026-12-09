@@ -57,6 +57,9 @@ def api_perfumes():
         for t in p.tamanos:
             if t.ml > 20:
                 perfume["full100"] = t.precio
+                if p.precio_oferta and p.precio_oferta < t.precio:
+                    perfume["offer100"] = p.precio_oferta
+                    perfume["offerLabel"] = p.etiqueta_oferta or "Oferta"
                 perfume["fullMl"] = t.ml
             else:
                 perfume["price" + str(t.ml)] = t.precio

@@ -1490,3 +1490,9 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
 
 /* El menú del celular no deja pasar el scroll a la página de atrás */
 .mobile-nav{ overscroll-behavior:contain; overflow-y:auto; touch-action:pan-y; }
+
+/* ---------- Oferta del frasco completo ---------- */
+.oferta-linea{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; font-family:var(--font-body); }
+.oferta-tachado{ color:var(--muted); font-size:.82rem; text-decoration-thickness:1px; }
+.oferta-etiqueta{ font-size:.6rem; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); border:1px solid var(--accent); padding:3px 9px; border-radius:2px; }
+.oferta-ahorro{ font-size:.66rem; letter-spacing:.08em; color:var(--bone); background:var(--accent-soft); padding:3px 9px; border-radius:2px; }

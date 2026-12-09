@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS `perfumes` (
   `imagen_tipo` varchar(10) DEFAULT NULL,
   `imagen_datos` mediumblob DEFAULT NULL,
   `socio_id` int(11) DEFAULT NULL,
+  `precio_oferta` int(11) DEFAULT NULL,
+  `etiqueta_oferta` varchar(40) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `socio_id` (`socio_id`),
   CONSTRAINT `perfumes_ibfk_1` FOREIGN KEY (`socio_id`) REFERENCES `socio` (`id`) ON DELETE SET NULL

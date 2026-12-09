@@ -115,7 +115,7 @@ function mlDe(p, size){
 
 function sizeBoxesHTML(p, activeSize){
   const entries = [];
-  if (p.full100) entries.push({ size: "100", price: p.full100 });
+  if (p.full100) entries.push({ size: "100", price: priceFor(p, "100") });
   if (p.price5)  entries.push({ size: "5",   price: p.price5 });
   if (p.price10) entries.push({ size: "10",  price: p.price10 });
   return `
@@ -129,11 +129,25 @@ function sizeBoxesHTML(p, activeSize){
 }
 
 function cardPriceHTML(p, size, price){
-  return `<span class="card-price-size">${mlDe(p, size)} ML —</span> <span class="card-price-amount">${fmt(price)}</span>`;
+  return `<span class="card-price-size">${mlDe(p, size)} ML —</span> <span class="card-price-amount">${fmt(price)}</span>${ofertaHTML(p, size)}`;
+}
+
+// El frasco completo puede tener una oferta que pone el administrador
+function hayOferta(p, size){
+  return size === "100" && !!p.offer100;
+}
+
+function ofertaHTML(p, size){
+  if (!hayOferta(p, size)) return "";
+  return `<span class="oferta-linea">
+    <s class="oferta-tachado">${fmt(p.full100)}</s>
+    <span class="oferta-etiqueta">${p.offerLabel}</span>
+    <span class="oferta-ahorro">Ahorras ${fmt(p.full100 - p.offer100)}</span>
+  </span>`;
 }
 
 function priceFor(p, size){
-  if (size === "100") return p.full100;
+  if (size === "100") return p.offer100 || p.full100;
   return p["price" + size];
 }
 
@@ -152,7 +166,7 @@ function variantList(p){
   if (p.price10) list.push({ size: "10",  price: p.price10, tier: "primary" });
   if (p.price15) list.push({ size: "15",  price: p.price15, tier: "secondary" });
   if (p.price20) list.push({ size: "20",  price: p.price20, tier: "secondary" });
-  if (p.full100) list.push({ size: "100", price: p.full100, tier: "full" });
+  if (p.full100) list.push({ size: "100", price: priceFor(p, "100"), tier: "full" });
   return list;
 }
 
@@ -645,7 +659,7 @@ function renderModalVariants(){
       ${full.map(v => `
       <button type="button" class="variant-full ${modalSize === v.size ? "active" : ""}" data-size="${v.size}">
         <span class="variant-full-label">${mlDe(p, v.size)} ML — frasco original</span>
-        <span class="variant-full-price">${fmt(v.price)}</span>
+        <span class="variant-full-price">${hayOferta(p, v.size) ? `<s class="oferta-tachado">${fmt(p.full100)}</s> ` : ""}${fmt(v.price)}</span>
       </button>`).join("")}
     </div>`;
   }
@@ -665,7 +679,7 @@ function updateModalPrice(){
   const p = byId(modalProductId);
   const price = priceFor(p, modalSize);
   const isFull = modalSize === "100";
-  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${mlDe(p, modalSize)} ML</small>`;
+  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${mlDe(p, modalSize)} ML</small>${ofertaHTML(p, modalSize)}`;
   if (isEffectivelyInStock(p)){
     const presentacion = isFull ? `${mlDe(p, modalSize)} ML (frasco completo)` : `${modalSize} ML (decant)`;
     const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: 1\nPrecio: ${fmt(price)}`;

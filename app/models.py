@@ -38,6 +38,9 @@ class Perfume(db.Model):
     imagen_datos = db.deferred(db.Column(db.LargeBinary(16777215)))
     # Socio que puso el dinero para este perfume (vacío = es de Noir)
     socio_id = db.Column(db.Integer, db.ForeignKey("socio.id", ondelete="SET NULL"))
+    # Oferta del frasco completo: precio rebajado y una etiqueta como "Precio navideño"
+    precio_oferta = db.Column(db.Integer)
+    etiqueta_oferta = db.Column(db.String(40))
 
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
     socio = db.relationship("Socio")

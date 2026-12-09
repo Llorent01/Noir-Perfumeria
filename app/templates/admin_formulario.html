@@ -107,6 +107,15 @@
               <label for="precio100">Precio del frasco completo (opcional)</label>
               <div class="adm-money"><span>$</span><input type="number" id="precio100" name="precio100" min="1" step="1" value="{{ d.precio100 }}"></div>
             </div>
+            <div class="field">
+              <label for="precio_oferta">Precio de oferta del frasco (opcional)</label>
+              <div class="adm-money"><span>$</span><input type="number" id="precio_oferta" name="precio_oferta" min="1" step="1" value="{{ d.precio_oferta }}"></div>
+              <p class="adm-hint">Si lo llenas, la tienda muestra el precio normal tachado y cuánto ahorra el cliente. Para quitar la oferta, déjalo vacío.</p>
+            </div>
+            <div class="field">
+              <label for="etiqueta_oferta">Etiqueta de la oferta (opcional)</label>
+              <input type="text" id="etiqueta_oferta" name="etiqueta_oferta" maxlength="40" value="{{ d.etiqueta_oferta }}" placeholder="Precio navideño">
+            </div>
           </div>
         </section>
       </div>
