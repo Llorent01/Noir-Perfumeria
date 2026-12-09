@@ -106,3 +106,32 @@ def test_no_elimina_perfume_con_ventas(admin_cliente, perfume):
 
 def test_perfume_inexistente_da_404(admin_cliente):
     assert admin_cliente.get("/admin/perfume/999/editar").status_code == 404
+
+
+def test_foto_grande_se_achica_al_subirla(app, admin_cliente):
+    import io
+    from PIL import Image
+    grande = io.BytesIO()
+    Image.effect_noise((1300, 1700), 90).convert("RGB").save(grande, "JPEG", quality=40)
+    original = grande.getvalue()
+    assert 120 * 1024 < len(original) < 2 * 1024 * 1024
+    enviar(admin_cliente, "/admin/perfume/nuevo", imagen=(io.BytesIO(original), "grande.jpg"))
+    p = Perfume.query.order_by(Perfume.id.desc()).first()
+    assert p.imagen_tipo == "webp" and len(p.imagen_datos) < len(original)
+    assert max(Image.open(io.BytesIO(p.imagen_datos)).size) <= 1000
+
+
+def test_boton_optimizar_fotos_achica_las_ya_guardadas(app, admin_cliente, perfume):
+    import io
+    from PIL import Image
+    from conftest import TOKEN
+    grande = io.BytesIO()
+    Image.effect_noise((1300, 1700), 90).convert("RGB").save(grande, "JPEG", quality=40)
+    p = Perfume.query.order_by(Perfume.id).first()
+    p.imagen_datos, p.imagen_tipo, p.imagen = grande.getvalue(), "jpg", "db:viejo"
+    db.session.commit()
+    r = admin_cliente.post("/admin/perfumes/optimizar-fotos", data={"token": TOKEN})
+    assert r.status_code == 302
+    db.session.expire_all()
+    p = Perfume.query.order_by(Perfume.id).first()
+    assert p.imagen_tipo == "webp" and p.imagen != "db:viejo"

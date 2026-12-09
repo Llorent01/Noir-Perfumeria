@@ -187,7 +187,7 @@ function decantCard(p, mode){
   <article class="card" data-card-id="${p.id}" tabindex="0" role="button" aria-label="Ver ${p.name}">
     <div class="card-media">
       ${badges}
-      <img src="${p.image}" alt="${p.name}">
+      <img src="${p.image}" alt="${p.name}" loading="lazy" decoding="async">
     </div>
     <div class="card-body">
       <span class="card-brand">${p.brand}</span>

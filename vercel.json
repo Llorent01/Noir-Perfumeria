@@ -4,5 +4,15 @@
     "index.py": {
       "excludeFiles": "{tests/**,docs/**,database/**,venv/**,.pytest_cache/**}"
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/static/(fonts|img|assets)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }]
+    },
+    {
+      "source": "/static/(.*).(css|js)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }]
+    }
+  ]
 }

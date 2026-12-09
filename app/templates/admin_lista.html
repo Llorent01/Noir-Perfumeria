@@ -32,6 +32,10 @@
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     </form>
     <span class="adm-count" id="contador">{{ perfumes|length }} {{ "perfume" if perfumes|length == 1 else "perfumes" }}</span>
+    <form method="post" action="{{ url_for('admin.optimizar_fotos') }}" style="display:inline">
+      <input type="hidden" name="token" value="{{ token }}">
+      <button type="submit" class="btn btn-outline" title="Achica las fotos pesadas para que la tienda cargue más rápido">Optimizar fotos</button>
+    </form>
     <a href="{{ url_for('admin.formulario') }}" class="btn btn-primary">Agregar perfume</a>
   </div>
 
