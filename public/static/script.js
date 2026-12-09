@@ -146,6 +146,14 @@ function ofertaHTML(p, size){
   </span>`;
 }
 
+// En la ficha de un decant avisa si hay un combo en el que entra
+function promoNotaHTML(p, size){
+  if (size === "100") return "";
+  const promo = PROMOS.find(x => x.ml === Number(size) && x.rules.some(r => r.type === p.type));
+  if (!promo) return "";
+  return `<span class="promo-nota">Promoción: ${textoCombo(promo)}</span>`;
+}
+
 function priceFor(p, size){
   if (size === "100") return p.offer100 || p.full100;
   return p["price" + size];
@@ -301,11 +309,83 @@ function changeQty(id, size, delta){
   renderCart();
 }
 
-function cartTotal(){
+// ---------- Promociones de decants (combos) ----------
+let PROMOS = [];
+const NOMBRE_TIPO = { arabe: "árabe", disenador: "de diseñador" };
+
+function textoCombo(promo){
+  const partes = promo.rules.map(r => `${r.qty} ${r.type === "arabe" ? (r.qty > 1 ? "árabes" : "árabe") : "de diseñador"}`);
+  return `${partes.join(" + ")} de ${promo.ml} ML por ${fmt(promo.price)}`;
+}
+
+// Cada decant del carrito cuenta como una unidad. Se arman todos los combos posibles
+// y lo que sobra se cobra al precio normal. Devuelve los combos, el descuento y una pista.
+function calcularPromos(){
+  const unidades = [];
+  cart.forEach(c => {
+    if (c.size === "100") return;
+    const p = byId(c.id);
+    for (let i = 0; i < c.qty; i++){
+      unidades.push({ ml: Number(c.size), tipo: p.type, precio: priceFor(p, c.size), usada: false });
+    }
+  });
+  unidades.sort((a, b) => b.precio - a.precio);
+
+  // primero los combos más grandes
+  const ordenadas = PROMOS.slice().sort((a, b) =>
+    b.rules.reduce((s, r) => s + r.qty, 0) - a.rules.reduce((s, r) => s + r.qty, 0));
+
+  const combos = [];
+  let descuento = 0;
+  ordenadas.forEach(promo => {
+    let veces = 0, ahorro = 0;
+    while (true){
+      const tomadas = [];
+      let completo = true;
+      promo.rules.forEach(r => {
+        const libres = unidades.filter(u => !u.usada && u.ml === promo.ml && u.tipo === r.type && !tomadas.includes(u));
+        if (libres.length < r.qty){ completo = false; return; }
+        libres.slice(0, r.qty).forEach(u => tomadas.push(u));
+      });
+      if (!completo) break;
+      const normal = tomadas.reduce((s, u) => s + u.precio, 0);
+      if (normal <= promo.price) break; // el combo no ahorra nada
+      tomadas.forEach(u => u.usada = true);
+      veces++;
+      ahorro += normal - promo.price;
+    }
+    if (veces){
+      combos.push({ promo, veces, ahorro });
+      descuento += ahorro;
+    }
+  });
+
+  // pista: falta poco para completar un combo
+  let pista = "";
+  for (const promo of ordenadas){
+    let faltan = 0, tengo = 0;
+    promo.rules.forEach(r => {
+      const libres = unidades.filter(u => !u.usada && u.ml === promo.ml && u.tipo === r.type).length;
+      tengo += Math.min(libres, r.qty);
+      faltan += Math.max(0, r.qty - libres);
+    });
+    if (tengo > 0 && faltan > 0 && faltan <= 2){
+      pista = `Agrega ${faltan} decant${faltan > 1 ? "s" : ""} más y llévate ${textoCombo(promo)}.`;
+      break;
+    }
+  }
+  return { combos, descuento, pista };
+}
+
+function cartSubtotalSinPromos(){
   return cart.reduce((sum, c) => {
     const p = byId(c.id);
     return sum + priceFor(p, c.size) * c.qty;
   }, 0);
+}
+
+function cartTotal(){
+  return cartSubtotalSinPromos() - calcularPromos().descuento;
 }
 
 function variantLabel(p, size){
@@ -344,7 +424,14 @@ function renderCart(){
     }).join("");
   }
 
-  $("#cartSubtotal").textContent = fmt(cartTotal());
+  const promos = calcularPromos();
+  let html = "";
+  promos.combos.forEach(c => {
+    html += `<div class="cart-promo"><span>${c.promo.name}${c.veces > 1 ? " ×" + c.veces : ""}</span><span>−${fmt(c.ahorro)}</span></div>`;
+  });
+  if (promos.pista) html += `<p class="cart-promo-pista">${promos.pista}</p>`;
+  $("#cartPromos").innerHTML = html;
+  $("#cartSubtotal").textContent = fmt(cartSubtotalSinPromos() - promos.descuento);
 
   const waMsg = buildCartWhatsappMessage();
   $("#cartWhatsappBtn").href = waLink(waMsg);
@@ -361,6 +448,9 @@ function buildCartWhatsappMessage(){
     const p = byId(c.id);
     const price = priceFor(p, c.size);
     msg += `Perfume: ${p.name}\nPresentación: ${c.size === "100" ? mlDe(p, c.size) + " ML (frasco completo)" : c.size + " ML (decant)"}\nCantidad: ${c.qty}\nPrecio: ${fmt(price * c.qty)}\n\n`;
+  });
+  calcularPromos().combos.forEach(c => {
+    msg += `Promoción: ${c.promo.name}${c.veces > 1 ? " x" + c.veces : ""} (ahorro ${fmt(c.ahorro)})\n`;
   });
   msg += `Total del pedido: ${fmt(cartTotal())}`;
   return msg;
@@ -679,7 +769,7 @@ function updateModalPrice(){
   const p = byId(modalProductId);
   const price = priceFor(p, modalSize);
   const isFull = modalSize === "100";
-  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${mlDe(p, modalSize)} ML</small>${ofertaHTML(p, modalSize)}`;
+  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${mlDe(p, modalSize)} ML</small>${ofertaHTML(p, modalSize)}${promoNotaHTML(p, modalSize)}`;
   if (isEffectivelyInStock(p)){
     const presentacion = isFull ? `${mlDe(p, modalSize)} ML (frasco completo)` : `${modalSize} ML (decant)`;
     const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: 1\nPrecio: ${fmt(price)}`;
@@ -969,10 +1059,13 @@ function init(){
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  fetch("/api/perfumes")
-    .then(res => res.json())
-    .then(datos => {
+  Promise.all([
+    fetch("/api/perfumes").then(res => res.json()),
+    fetch("/api/promos").then(res => res.json()).catch(() => [])
+  ])
+    .then(([datos, promos]) => {
       PRODUCTS = datos;
+      PROMOS = promos;
       init();
     })
     .catch(() => {

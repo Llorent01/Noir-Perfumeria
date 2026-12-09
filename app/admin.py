@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import admin_requerido
 from app.seguridad import token_csrf, token_valido
 from app.database import db
-from app.models import Perfume, Tamano, Socio
+from app.models import Perfume, Tamano, Socio, TIPOS_PERFUME
 from app.finanzas import ids_mas_vendidos
 
 admin = Blueprint("admin", __name__, url_prefix="/admin")
@@ -92,14 +92,14 @@ def formulario(id=0):
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
          "socio_id": "", "ml_frasco": "100", "notas_salida": "", "notas_corazon": "", "notas_base": "",
-         "precio_oferta": "", "etiqueta_oferta": ""}
+         "precio_oferta": "", "etiqueta_oferta": "", "tipo": "arabe"}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
     if perfume:
         for campo in ["nombre", "marca", "genero", "familia", "familia_tag", "notas",
                       "descripcion", "imagen", "mas_vendido", "disponible", "socio_id",
-                      "precio_oferta", "etiqueta_oferta"]:
+                      "precio_oferta", "etiqueta_oferta", "tipo"]:
             d[campo] = getattr(perfume, campo) or ""
         for nivel in NIVELES:
             d["notas_" + nivel] = texto_de_nivel(perfume, nivel)
@@ -119,6 +119,7 @@ def formulario(id=0):
         for campo in ["nombre", "marca", "familia", "familia_tag", "notas", "descripcion"]:
             d[campo] = request.form.get(campo, "").strip()
         d["genero"] = request.form.get("genero", "")
+        d["tipo"] = request.form.get("tipo", "arabe")
         piramide = {}
         for nivel in NIVELES:
             d["notas_" + nivel] = request.form.get("notas_" + nivel, "").strip()
@@ -142,6 +143,8 @@ def formulario(id=0):
             error = "Completa nombre, marca, familia y tipo de fragancia."
         elif d["genero"] not in GENEROS:
             error = "Elige un género válido."
+        elif d["tipo"] not in TIPOS_PERFUME:
+            error = "Elige si el perfume es árabe o de diseñador."
         elif d["socio_id"] != "" and not (str(d["socio_id"]).isdigit() and db.session.get(Socio, int(d["socio_id"]))):
             error = "Elige un socio válido."
         elif not precio_valido(str(d["precio5"])) or not precio_valido(str(d["precio10"])):
@@ -195,6 +198,7 @@ def formulario(id=0):
                 perfume.nombre = d["nombre"]
                 perfume.marca = d["marca"]
                 perfume.genero = d["genero"]
+                perfume.tipo = d["tipo"]
                 perfume.familia = d["familia"]
                 perfume.familia_tag = d["familia_tag"]
                 perfume.notas = d["notas"]
@@ -228,7 +232,7 @@ def formulario(id=0):
     etiquetas = [fila[0] for fila in db.session.query(Perfume.familia_tag).distinct().order_by(Perfume.familia_tag)]
     return render_template("admin_formulario.html", d=d, id=id, error=error, socios=Socio.query.order_by(Socio.nombre).all(),
                            imagen_url=perfume.url_imagen if perfume else "",
-                           generos=GENEROS, etiquetas=etiquetas, token=token_csrf())
+                           generos=GENEROS, tipos=TIPOS_PERFUME, etiquetas=etiquetas, token=token_csrf())
 
 
 @admin.route("/perfume/<int:id>/eliminar", methods=["POST"])

@@ -1,0 +1,58 @@
+{% extends "admin_base.html" %}
+{% block titulo %}{{ "Editar" if id > 0 else "Nueva" }} promoción — Noir{% endblock %}
+{% block contenido %}
+
+  <a href="{{ url_for('promos.lista') }}" class="adm-back">← Volver a promociones</a>
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">{{ "Editar promoción" if id > 0 else "Nueva promoción" }}</span>
+      <h1>{{ "Editar promoción" if id > 0 else "Nueva promoción" }}</h1>
+      <p>El cliente puede mezclar perfumes distintos, siempre que sean del tipo y del tamaño que pide la promoción.</p>
+    </div>
+  </div>
+
+  <form method="post" class="form-validar" action="{{ url_for('promos.formulario', id=id) if id > 0 else url_for('promos.formulario') }}">
+    <input type="hidden" name="token" value="{{ token }}">
+
+    <section class="adm-card">
+      <h2>Datos de la promoción</h2>
+      <div class="adm-fields">
+        <div class="field full">
+          <label for="nombre">Nombre</label>
+          <input type="text" id="nombre" name="nombre" maxlength="60" value="{{ d.nombre }}" placeholder="3 decants árabes" required>
+        </div>
+        <div class="field">
+          <label for="ml">Tamaño del decant</label>
+          <select id="ml" name="ml">
+            {% for t in tamanos %}<option value="{{ t }}" {% if d.ml == t|string %}selected{% endif %}>{{ t }} ML</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="precio">Precio del combo</label>
+          <div class="adm-money"><span>$</span><input type="number" id="precio" name="precio" min="1" step="1" value="{{ d.precio }}" required></div>
+        </div>
+        <div class="field">
+          <label for="arabe">Cuántos decants árabes</label>
+          <input type="number" id="arabe" name="arabe" min="0" max="20" step="1" value="{{ d.arabe }}">
+        </div>
+        <div class="field">
+          <label for="disenador">Cuántos decants de diseñador</label>
+          <input type="number" id="disenador" name="disenador" min="0" max="20" step="1" value="{{ d.disenador }}">
+          <p class="adm-hint">Ejemplo: 2 árabes + 1 diseñador por $80.000. Deja en 0 el tipo que no entra.</p>
+        </div>
+        <div class="field full">
+          <label><input type="checkbox" name="activa" value="1" {% if d.activa %}checked{% endif %}> Promoción activa (visible para los clientes)</label>
+        </div>
+      </div>
+    </section>
+
+    {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
+
+    <div class="adm-form-actions">
+      <a href="{{ url_for('promos.lista') }}" class="btn btn-outline">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Guardar promoción</button>
+    </div>
+  </form>
+
+{% endblock %}

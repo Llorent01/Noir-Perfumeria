@@ -41,6 +41,8 @@ class Perfume(db.Model):
     # Oferta del frasco completo: precio rebajado y una etiqueta como "Precio navideño"
     precio_oferta = db.Column(db.Integer)
     etiqueta_oferta = db.Column(db.String(40))
+    # arabe o disenador: sirve para las promociones de decants
+    tipo = db.Column(db.String(12), nullable=False, default="arabe")
 
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
     socio = db.relationship("Socio")
@@ -382,3 +384,34 @@ class PerfumeNota(db.Model):
     orden = db.Column(db.SmallInteger, nullable=False, default=0)
 
     nota = db.relationship("Nota")
+
+
+TIPOS_PERFUME = {"arabe": "Árabe", "disenador": "Diseñador"}
+
+
+class Promo(db.Model):
+    # Combo de decants: por ejemplo 3 decants árabes de 5 ML por $65.000
+    __tablename__ = "promos"
+
+    id = db.Column(db.Integer, primary_key=True)
+    nombre = db.Column(db.String(60), nullable=False)
+    ml = db.Column(db.SmallInteger, nullable=False)
+    precio = db.Column(db.Integer, nullable=False)
+    activa = db.Column(db.SmallInteger, nullable=False, default=1)
+
+    reglas = db.relationship("PromoRegla", backref="promo", cascade="all, delete-orphan", order_by="PromoRegla.id")
+
+    def cantidad(self, tipo):
+        for r in self.reglas:
+            if r.tipo == tipo:
+                return r.cantidad
+        return 0
+
+
+class PromoRegla(db.Model):
+    __tablename__ = "promo_reglas"
+
+    id = db.Column(db.Integer, primary_key=True)
+    promo_id = db.Column(db.Integer, db.ForeignKey("promos.id", ondelete="CASCADE"), nullable=False)
+    tipo = db.Column(db.String(12), nullable=False)
+    cantidad = db.Column(db.SmallInteger, nullable=False)

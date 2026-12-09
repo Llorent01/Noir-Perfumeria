@@ -44,6 +44,14 @@
               </select>
             </div>
             <div class="field">
+              <label for="tipo">Tipo de perfume (para las promociones)</label>
+              <select id="tipo" name="tipo">
+                {% for clave, nombre in tipos.items() %}
+                  <option value="{{ clave }}" {% if d.tipo == clave %}selected{% endif %}>{{ nombre }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
               <label for="familia_tag">Tipo de fragancia (filtro)</label>
               <input type="text" id="familia_tag" name="familia_tag" list="lista_tags" value="{{ d.familia_tag }}" required>
               <datalist id="lista_tags">

@@ -1,0 +1,58 @@
+{% extends "admin_base.html" %}
+{% block titulo %}Promociones — Noir{% endblock %}
+{% block contenido %}
+
+  <div class="adm-head">
+    <div>
+      <span class="eyebrow">Catálogo</span>
+      <h1>Promociones</h1>
+      <p>Combos de decants. Cuando el cliente lleva los decants que pide la promoción, el carrito aplica el precio del combo solo.</p>
+    </div>
+  </div>
+
+  {% if mensaje %}
+    <div class="adm-msg {{ tipo }}">{{ mensaje }}</div>
+  {% endif %}
+
+  <div class="adm-toolbar">
+    <span class="adm-count">{{ promos|length }} {{ "promoción" if promos|length == 1 else "promociones" }}</span>
+    <a href="{{ url_for('promos.formulario') }}" class="btn btn-primary">Nueva promoción</a>
+  </div>
+
+  <div class="adm-table-wrap">
+    {% if promos|length == 0 %}
+      <div class="adm-empty">Todavía no hay promociones. Crea la primera, por ejemplo: 3 decants árabes de 5 ML por $65.000.</div>
+    {% else %}
+    <table class="adm-table">
+      <thead><tr><th>Promoción</th><th>Qué incluye</th><th>Precio del combo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for p in promos %}
+        <tr>
+          <td>{{ p.nombre }}</td>
+          <td>
+            {% for r in p.reglas %}{{ r.cantidad }} {{ tipos[r.tipo]|lower }}{{ "s" if r.cantidad > 1 }}{% if not loop.last %} + {% endif %}{% endfor %}
+            de {{ p.ml }} ML
+          </td>
+          <td class="num">{{ p.precio|pesos }}</td>
+          <td>{{ "Activa" if p.activa else "Pausada" }}</td>
+          <td>
+            <div class="adm-actions">
+              <a href="{{ url_for('promos.formulario', id=p.id) }}" class="adm-btn-edit">Editar</a>
+              <form method="post" action="{{ url_for('promos.activar', id=p.id) }}">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="adm-btn-edit">{{ "Pausar" if p.activa else "Activar" }}</button>
+              </form>
+              <form method="post" action="{{ url_for('promos.eliminar', id=p.id) }}" onsubmit="return confirm('¿Eliminar esta promoción?');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="adm-btn-del">Eliminar</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+{% endblock %}

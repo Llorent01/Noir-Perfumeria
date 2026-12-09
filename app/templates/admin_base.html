@@ -49,7 +49,13 @@
         </div>
       </div>
 
-      <a href="{{ url_for('admin.panel') }}" class="{{ 'active' if request.blueprint == 'admin' }}">Perfumes</a>
+      <div class="adm-menu {{ 'active' if request.blueprint in ('admin', 'promos') }}">
+        <button type="button" class="adm-menu-btn" aria-expanded="false">Catálogo <span class="adm-menu-flecha"></span></button>
+        <div class="adm-menu-lista">
+          <a href="{{ url_for('admin.panel') }}" class="{{ 'active' if request.blueprint == 'admin' }}">Perfumes</a>
+          <a href="{{ url_for('promos.lista') }}" class="{{ 'active' if request.blueprint == 'promos' }}">Promociones</a>
+        </div>
+      </div>
       <a href="{{ url_for('usuarios.lista') }}" class="{{ 'active' if request.blueprint == 'usuarios' }}">Usuarios</a>
       {% endif %}
     </nav>

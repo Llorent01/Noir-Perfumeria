@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS `perfumes` (
   `socio_id` int(11) DEFAULT NULL,
   `precio_oferta` int(11) DEFAULT NULL,
   `etiqueta_oferta` varchar(40) DEFAULT NULL,
+  `tipo` varchar(12) NOT NULL DEFAULT 'arabe',
   PRIMARY KEY (`id`),
   KEY `socio_id` (`socio_id`),
   CONSTRAINT `perfumes_ibfk_1` FOREIGN KEY (`socio_id`) REFERENCES `socio` (`id`) ON DELETE SET NULL
@@ -82,6 +83,25 @@ CREATE TABLE IF NOT EXISTS `perfume_notas` (
   KEY `nota_id` (`nota_id`),
   CONSTRAINT `perfume_notas_ibfk_1` FOREIGN KEY (`perfume_id`) REFERENCES `perfumes` (`id`) ON DELETE CASCADE,
   CONSTRAINT `perfume_notas_ibfk_2` FOREIGN KEY (`nota_id`) REFERENCES `notas` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `promos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(60) NOT NULL,
+  `ml` smallint(6) NOT NULL,
+  `precio` int(11) NOT NULL,
+  `activa` smallint(6) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE IF NOT EXISTS `promo_reglas` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `promo_id` int(11) NOT NULL,
+  `tipo` varchar(12) NOT NULL,
+  `cantidad` smallint(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `promo_id` (`promo_id`),
+  CONSTRAINT `promo_reglas_ibfk_1` FOREIGN KEY (`promo_id`) REFERENCES `promos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS `pedidos` (

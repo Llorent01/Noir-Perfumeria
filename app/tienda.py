@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, jsonify, Response, abort, request
 from sqlalchemy.orm import selectinload
-from app.models import PerfumeNota
+from app.models import PerfumeNota, Promo
 from app.notas import piramide_de
 from sqlalchemy import func
 from app.database import db
@@ -50,6 +50,7 @@ def api_perfumes():
             "familyTag": p.familia_tag,
             "notes": p.notas,
             "pyramid": piramide_de(p),
+            "type": p.tipo,
             "desc": p.descripcion,
             "bestSeller": p.id in destacados,
             "inStock": p.disponible == 1
@@ -80,4 +81,20 @@ def imagen_perfume(id):
     # La URL cambia cuando se sube otra foto, por eso se puede guardar en el navegador por mucho tiempo
     respuesta.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    return respuesta
+
+
+@tienda.route("/api/promos")
+def api_promos():
+    lista = []
+    for promo in Promo.query.filter_by(activa=1).order_by(Promo.id).all():
+        lista.append({
+            "id": promo.id,
+            "name": promo.nombre,
+            "ml": promo.ml,
+            "price": promo.precio,
+            "rules": [{"type": r.tipo, "qty": r.cantidad} for r in promo.reglas],
+        })
+    respuesta = jsonify(lista)
+    respuesta.headers["Cache-Control"] = "public, max-age=0, s-maxage=30, stale-while-revalidate=120"
     return respuesta
