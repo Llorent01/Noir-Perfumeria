@@ -85,8 +85,6 @@ function svgFull(){
    ============================================================ */
 let cart = []; // {id, size:'5'|'10'|'100', qty}
 let selectedSize = {}; // productId -> '5' | '10'  (per card selection)
-let modalProductId = null;
-let modalSize = "5";
 
 /* ============================================================
    DOM REFS
@@ -518,7 +516,7 @@ function attachViewEvents(scopeEl){
   scopeEl.querySelectorAll(".view-btn").forEach(btn => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      openModal(Number(btn.dataset.id));
+      irAlPerfume(Number(btn.dataset.id));
     });
   });
   scopeEl.querySelectorAll(".card-name").forEach(el => {
@@ -526,7 +524,7 @@ function attachViewEvents(scopeEl){
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       const card = el.closest("[data-card-id]");
-      if (card) openModal(Number(card.dataset.cardId));
+      if (card) irAlPerfume(Number(card.dataset.cardId));
     });
   });
 }
@@ -537,11 +535,11 @@ function attachViewEvents(scopeEl){
 function attachCardClickEvents(scopeEl){
   scopeEl.querySelectorAll(".card[data-card-id]").forEach(card => {
     const id = Number(card.dataset.cardId);
-    card.addEventListener("click", () => openModal(id));
+    card.addEventListener("click", () => irAlPerfume(id));
     card.addEventListener("keydown", (e) => {
       if ((e.key === "Enter" || e.key === " ") && e.target === card){
         e.preventDefault();
-        openModal(id);
+        irAlPerfume(id);
       }
     });
   });
@@ -557,229 +555,14 @@ function attachAllCardEvents(scopeEl){
 function attachCatalogCardEvents(){ attachAllCardEvents(catalogGrid); }
 
 /* ============================================================
-   MODAL
+   IR A LA PÁGINA DEL PERFUME
    ============================================================ */
-// ---------- Pirámide olfativa ----------
-const NIVELES_NOTAS = [
-  { k: "salida",  titulo: "Salida",  ayuda: "Lo primero que se huele" },
-  { k: "corazon", titulo: "Corazón", ayuda: "El carácter del perfume" },
-  { k: "base",    titulo: "Base",    ayuda: "Lo que queda en la piel" }
-];
-let notaActiva = null;
-
-function renderPiramide(p){
-  const caja = $("#modalPiramide");
-  const niveles = $("#piramideNiveles");
-  niveles.textContent = "";
-  notaActiva = null;
-  cerrarPanelNota();
-  const pir = p.pyramid || {};
-  const hay = NIVELES_NOTAS.some(n => (pir[n.k] || []).length);
-  caja.hidden = !hay;
-  // si hay pirámide, el texto libre sobra
-  $("#modalNotesBox").hidden = hay || !p.notes;
-  if (!hay) return;
-
-  let retraso = 0;
-  NIVELES_NOTAS.forEach(n => {
-    const notas = pir[n.k] || [];
-    if (!notas.length) return;
-    const fila = document.createElement("div");
-    fila.className = "piramide-nivel";
-    const cab = document.createElement("div");
-    cab.className = "piramide-cab";
-    cab.innerHTML = "<span class='piramide-linea'></span>";
-    const t = document.createElement("span");
-    t.className = "piramide-titulo";
-    t.textContent = n.titulo;
-    const a = document.createElement("span");
-    a.className = "piramide-ayuda";
-    a.textContent = n.ayuda;
-    cab.append(t, a);
-    const lista = document.createElement("div");
-    lista.className = "piramide-notas";
-    notas.forEach(nota => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "nota-chip";
-      b.textContent = nota.n;
-      b.dataset.k = nota.k;
-      b.style.setProperty("--d", (retraso++ * 60) + "ms");
-      b.addEventListener("click", () => abrirNota(nota, b));
-      lista.appendChild(b);
-    });
-    fila.append(cab, lista);
-    niveles.appendChild(fila);
-  });
-}
-
-function cerrarPanelNota(){
-  $("#notaPanel").classList.remove("open");
-  document.querySelectorAll(".nota-chip.activa").forEach(c => c.classList.remove("activa"));
-}
-
-function abrirNota(nota, boton){
-  // tocar la nota activa otra vez la cierra
-  if (notaActiva === nota.k){
-    notaActiva = null;
-    cerrarPanelNota();
-    return;
-  }
-  notaActiva = nota.k;
-  document.querySelectorAll(".nota-chip.activa").forEach(c => c.classList.remove("activa"));
-  boton.classList.add("activa");
-
-  const otros = PRODUCTS.filter(x => x.id !== modalProductId &&
-    NIVELES_NOTAS.some(n => ((x.pyramid || {})[n.k] || []).some(y => y.k === nota.k)));
-
-  const dentro = $("#notaPanelInner");
-  dentro.textContent = "";
-  const titulo = document.createElement("p");
-  titulo.className = "nota-panel-titulo";
-  titulo.textContent = otros.length
-    ? "Otros perfumes de Noir con " + nota.n
-    : "Por ahora " + nota.n + " solo está en este perfume";
-  dentro.appendChild(titulo);
-
-  if (otros.length){
-    const fila = document.createElement("div");
-    fila.className = "nota-mini-fila";
-    otros.forEach((x, i) => {
-      const m = document.createElement("button");
-      m.type = "button";
-      m.className = "nota-mini";
-      m.style.setProperty("--d", (i * 70) + "ms");
-      const img = document.createElement("img");
-      img.src = x.image;
-      img.alt = "";
-      img.loading = "lazy";
-      const marca = document.createElement("span");
-      marca.className = "nota-mini-marca";
-      marca.textContent = x.brand;
-      const nom = document.createElement("span");
-      nom.className = "nota-mini-nombre";
-      nom.textContent = x.name;
-      m.append(img, marca, nom);
-      m.addEventListener("click", () => cambiarPerfumeModal(x.id));
-      fila.appendChild(m);
-    });
-    dentro.appendChild(fila);
-  }
-  $("#notaPanel").classList.add("open");
-}
-
-// Pasa a otro perfume con un desvanecido suave y vuelve arriba
-function cambiarPerfumeModal(id){
-  const caja = $("#modalBox");
-  caja.classList.add("cambiando");
-  setTimeout(() => {
-    openModal(id);
-    caja.scrollTop = 0;
-    $(".modal-body")?.scrollTo?.(0, 0);
-    caja.classList.remove("cambiando");
-  }, 260);
-}
-
-function openModal(id){
-  modalProductId = id;
+function irAlPerfume(id){
   const p = byId(id);
-  const variants = variantList(p);
-  // arranca en la primera presentación disponible (normalmente 5 ML)
-  modalSize = variants.length ? variants[0].size : "5";
-
-  $("#modalMedia").querySelector(".modal-product-image")?.remove();
-  $("#modalMedia").insertAdjacentHTML(
-    "beforeend",
-    `<img class="modal-product-image" src="${p.image}" alt="${p.name}">`
-  );
-  $("#modalBrand").textContent = p.brand;
-  $("#modalName").textContent = p.name;
-  $("#modalDesc").textContent = p.desc;
-  $("#modalNotes").textContent = p.notes;
-  renderPiramide(p);
-
-  renderModalVariants();
-
-  const inStock = isEffectivelyInStock(p);
-  const addBtn = $("#modalAddCart");
-  addBtn.textContent = inStock ? "Agregar al carrito" : "Agotado";
-  addBtn.disabled = !inStock;
-  addBtn.onclick = inStock ? () => { addToCart(p.id, modalSize, 1); } : null;
-
-  const waBtn = $("#modalWhatsapp");
-  if (inStock){
-    waBtn.removeAttribute("disabled");
-    waBtn.removeAttribute("aria-disabled");
-  } else {
-    waBtn.setAttribute("disabled", "");
-    waBtn.setAttribute("aria-disabled", "true");
-    waBtn.removeAttribute("href");
-  }
-
-  $("#modalOverlay").classList.add("open");
-  document.body.style.overflow = "hidden";
-}
-
-// Construye el selector de presentaciones dentro de "Ver fragancia":
-// 5/10 ML con protagonismo, 15/20 ML más discretos (solo si existen),
-// y 100 ML como una fila separada y claramente secundaria.
-function renderModalVariants(){
-  const p = byId(modalProductId);
-  const variants = variantList(p);
-  const primary   = variants.filter(v => v.tier === "primary");
-  const secondary = variants.filter(v => v.tier === "secondary");
-  const full      = variants.filter(v => v.tier === "full");
-
-  const optBtn = (v, extraClass) => `
-    <button type="button" class="size-opt ${extraClass} ${modalSize === v.size ? "active" : ""}" data-size="${v.size}">${mlDe(p, v.size)} ML</button>`;
-
-  let html = "";
-  if (primary.length){
-    html += `<div class="variant-group"><div class="size-toggle">${primary.map(v => optBtn(v, "size-opt-primary")).join("")}</div></div>`;
-  }
-  if (secondary.length){
-    html += `<div class="variant-group">
-      <span class="variant-group-label">Presentaciones adicionales</span>
-      <div class="size-toggle">${secondary.map(v => optBtn(v, "size-opt-secondary")).join("")}</div>
-    </div>`;
-  }
-  if (full.length){
-    html += `<div class="variant-full-wrap">
-      <span class="variant-group-label">Perfume completo</span>
-      ${full.map(v => `
-      <button type="button" class="variant-full ${modalSize === v.size ? "active" : ""}" data-size="${v.size}">
-        <span class="variant-full-label">${mlDe(p, v.size)} ML — frasco original</span>
-        <span class="variant-full-price">${hayOferta(p, v.size) ? `<s class="oferta-tachado">${fmt(p.full100)}</s> ` : ""}${fmt(v.price)}</span>
-      </button>`).join("")}
-    </div>`;
-  }
-
-  $("#modalSizeToggle").innerHTML = html;
-  $("#modalSizeToggle").querySelectorAll("[data-size]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      modalSize = btn.dataset.size;
-      renderModalVariants();
-      updateModalPrice();
-    });
-  });
-  updateModalPrice();
-}
-
-function updateModalPrice(){
-  const p = byId(modalProductId);
-  const price = priceFor(p, modalSize);
-  const isFull = modalSize === "100";
-  $("#modalPrice").innerHTML = `${fmt(price)} <small style="font-family:var(--font-body); font-size:.62rem; color:var(--muted); letter-spacing:.1em;">/ ${mlDe(p, modalSize)} ML</small>${ofertaHTML(p, modalSize)}${promoNotaHTML(p, modalSize)}`;
-  if (isEffectivelyInStock(p)){
-    const presentacion = isFull ? `${mlDe(p, modalSize)} ML (frasco completo)` : `${modalSize} ML (decant)`;
-    const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: 1\nPrecio: ${fmt(price)}`;
-    $("#modalWhatsapp").href = waLink(msg);
-  }
-}
-
-function closeModal(){
-  $("#modalOverlay").classList.remove("open");
-  document.body.style.overflow = "";
+  if (!p) return;
+  // la página abre con el tamaño que ya estaba elegido en la card
+  const tamano = selectedSize[id];
+  location.href = p.url + (tamano ? "?t=" + tamano : "");
 }
 
 /* ============================================================
@@ -952,20 +735,22 @@ function initNav(){
     $("#searchWrap").classList.toggle("open");
     if ($("#searchWrap").classList.contains("open")) $("#searchInput").focus();
   });
-  $("#searchInput").addEventListener("keydown", e => {
-    if (e.key === "Enter"){
-      $("#catalogSearch").value = $("#searchInput").value;
-      document.getElementById("decants").scrollIntoView({ behavior: "smooth" });
-      applyFilters();
+  // en el inicio filtra el catálogo; en otras páginas lleva al inicio con la búsqueda
+  function buscar(texto){
+    if (!$("#catalogSearch")){
+      location.href = "/?q=" + encodeURIComponent(texto) + "#decants";
+      return;
     }
+    $("#catalogSearch").value = texto;
+    $("#mobileNav").classList.remove("open");
+    document.getElementById("decants").scrollIntoView({ behavior: "smooth" });
+    applyFilters();
+  }
+  $("#searchInput").addEventListener("keydown", e => {
+    if (e.key === "Enter") buscar($("#searchInput").value);
   });
   $("#mobileSearchInput").addEventListener("keydown", e => {
-    if (e.key === "Enter"){
-      $("#catalogSearch").value = $("#mobileSearchInput").value;
-      $("#mobileNav").classList.remove("open");
-      document.getElementById("decants").scrollIntoView({ behavior: "smooth" });
-      applyFilters();
-    }
+    if (e.key === "Enter") buscar($("#mobileSearchInput").value);
   });
 }
 
@@ -992,8 +777,10 @@ function initWhatsappLinks(){
   const generalMsg = "Hola, quiero conocer más sobre las fragancias de Noir.";
   $("#headerWhatsapp").href = waLink(generalMsg);
   $("#fabWhatsapp").href = waLink(generalMsg);
-  $("#contactWhatsappBtn").href = waLink(generalMsg);
-  $("#contactWhatsappText").textContent = "+" + WHATSAPP_NUMBER.replace(/(\d{2})(\d{3})(\d{3})(\d{4})/, "$1 $2 $3 $4");
+  if ($("#contactWhatsappBtn")){
+    $("#contactWhatsappBtn").href = waLink(generalMsg);
+    $("#contactWhatsappText").textContent = "+" + WHATSAPP_NUMBER.replace(/(\d{2})(\d{3})(\d{3})(\d{4})/, "$1 $2 $3 $4");
+  }
 }
 
 function init(){
@@ -1007,6 +794,12 @@ function init(){
   initReveal();
   initCarousel();
   initHeroCarousel();
+
+  const busquedaUrl = new URLSearchParams(location.search).get("q");
+  if (busquedaUrl){
+    $("#catalogSearch").value = busquedaUrl;
+    applyFilters();
+  }
 
   attachAllCardEvents(bestsellerRail);
   attachAllCardEvents(catalogGrid);
@@ -1034,12 +827,8 @@ function init(){
   // Cuenta / login
   $("#accountToggle").addEventListener("click", () => { location.href = "/cuenta"; });
 
-  $("#overlay").addEventListener("click", () => { closeCart(); closeModal(); });
-
-  // Modal
-  $("#modalClose").addEventListener("click", closeModal);
-  $("#modalOverlay").addEventListener("click", (e) => { if (e.target.id === "modalOverlay") closeModal(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape"){ closeModal(); closeCart(); } });
+  $("#overlay").addEventListener("click", closeCart);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeCart(); });
 
   // Antes de abrir WhatsApp con el carrito, avisa si piden más decants de los que salen de un frasco
   $("#cartWhatsappBtn").addEventListener("click", (e) => {
@@ -1066,9 +855,11 @@ document.addEventListener("DOMContentLoaded", () => {
     .then(([datos, promos]) => {
       PRODUCTS = datos;
       PROMOS = promos;
-      init();
+      if (document.body.dataset.pagina === "perfume") initPaginaPerfume();
+      else init();
     })
     .catch(() => {
+      if (!catalogGrid) return;
       catalogGrid.innerHTML = '<p class="empty-state">No se pudo cargar el catálogo. Revisa que la base de datos esté encendida</p>';
     });
 });

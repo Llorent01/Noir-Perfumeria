@@ -1,0 +1,188 @@
+{% from "_iconos.html" import icono %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ p.marca }} {{ p.nombre }} — Noir</title>
+<meta name="description" content="{{ (p.descripcion or 'Decants originales de ' ~ p.marca ~ ' ' ~ p.nombre ~ ' en Noir.')|truncate(155) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+<link rel="icon" type="image/jpg" href="/static/img/Logo 640px.jpg">
+</head>
+<body data-pagina="perfume" data-perfume-id="{{ p.id }}">
+
+{% include "_cabecera.html" %}
+
+<main class="pp">
+  <div class="container">
+
+    <nav class="pp-migas" aria-label="Ruta">
+      <a href="/">Inicio</a><span>/</span><a href="/#decants">Perfumes</a><span>/</span><span class="pp-migas-actual">{{ p.nombre }}</span>
+    </nav>
+
+    <section class="pp-top">
+      <div class="pp-media">
+        <div class="pp-marco">
+          <img class="pp-img" src="{{ p.url_imagen }}" alt="{{ p.marca }} {{ p.nombre }}">
+        </div>
+      </div>
+
+      <div class="pp-info">
+        <span class="pp-marca">{{ p.marca }}<i></i>{{ p.familia_tag }}</span>
+        <h1 class="pp-nombre">{{ p.nombre }}</h1>
+
+        <a class="pp-estrellas" href="#resenas">
+          <span class="estrellas-fila" aria-hidden="true">{% for i in range(1, 6) %}<span class="estrella {{ 'llena' if i <= promedio|round(0, 'common') }}">★</span>{% endfor %}</span>
+          {% if total_resenas %}<strong>{{ promedio }}</strong> · {{ total_resenas }} reseña{{ "s" if total_resenas != 1 }}{% else %}Sé la primera persona en opinar{% endif %}
+        </a>
+
+        <div id="ppCompra" class="pp-compra"></div>
+
+        <ul class="pp-confianza">
+          <li>{{ icono("original") }}<div><strong>100% originales</strong><span>Perfumes de marca, nunca réplicas</span></div></li>
+          <li>{{ icono("decant") }}<div><strong>Fraccionado con cuidado</strong><span>Decants sellados y rotulados</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="pp-detalle">
+      <div class="pp-caja">
+        <span class="eyebrow">Historia</span>
+        <h2>Descripción</h2>
+        <p class="pp-texto">{{ p.descripcion or "Pronto agregaremos la descripción de esta fragancia." }}</p>
+      </div>
+
+      <div class="pp-caja pp-perfil">
+        <span class="eyebrow">Perfil olfativo</span>
+        <h2>Acerca del perfume</h2>
+
+        <dl class="pp-datos">
+          <div class="pp-dato">{{ icono("genero") }}<dt>Género</dt><dd>{{ p.genero }}</dd></div>
+          <div class="pp-dato">{{ icono("tipo") }}<dt>Categoría</dt><dd>{{ tipos[p.tipo] }}</dd></div>
+          <div class="pp-dato">{{ icono("familia") }}<dt>Familia</dt><dd>{{ p.familia }}</dd></div>
+        </dl>
+
+        {% set niveles = [("salida", "Notas de salida", "Lo primero que se huele"), ("corazon", "Notas de corazón", "El carácter del perfume"), ("base", "Notas de base", "Lo que queda en la piel")] %}
+        {% set hay = piramide.salida or piramide.corazon or piramide.base %}
+        {% if hay %}
+          <div class="pp-piramide">
+            {% for clave, titulo, ayuda in niveles %}
+              {% if piramide[clave] %}
+              <div class="pp-nivel">
+                <div class="pp-nivel-cab">{{ icono(clave) }}<div><strong>{{ titulo }}</strong><span>{{ ayuda }}</span></div></div>
+                <div class="pp-notas">
+                  {% for n in piramide[clave] %}
+                    <button type="button" class="nota-chip" data-k="{{ n.k }}" style="--d: {{ loop.index0 * 60 }}ms">{{ n.n }}</button>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+            {% endfor %}
+            <p class="pp-pista">Toca una nota para ver otros perfumes de Noir que también la tienen.</p>
+            <div class="nota-panel" id="notaPanel" aria-live="polite"><div class="nota-panel-inner" id="notaPanelInner"></div></div>
+          </div>
+        {% elif p.notas %}
+          <div class="pp-nivel"><div class="pp-nivel-cab">{{ icono("salida") }}<div><strong>Notas</strong></div></div><p class="pp-texto">{{ p.notas }}</p></div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="pp-resenas" id="resenas">
+      <span class="eyebrow">Lo que dicen</span>
+      <h2>Reseñas de este perfume</h2>
+
+      {% if mensaje_resena %}<div class="resena-msg {{ tipo_resena }}">{{ mensaje_resena }}</div>{% endif %}
+
+      <div class="pp-resumen">
+        <div class="pp-promedio">
+          <strong>{{ promedio if total_resenas else "—" }}</strong>
+          <span class="estrellas-fila" aria-hidden="true">{% for i in range(1, 6) %}<span class="estrella {{ 'llena' if i <= promedio|round(0, 'common') }}">★</span>{% endfor %}</span>
+          <small>{{ total_resenas }} reseña{{ "s" if total_resenas != 1 }}</small>
+        </div>
+        <div class="pp-barras">
+          {% for n in [5, 4, 3, 2, 1] %}
+            <div class="pp-barra"><span>{{ n }} <i>★</i></span><div class="pp-barra-riel"><div class="pp-barra-fill" style="width: {{ (por_estrella[n] * 100 / total_resenas)|round|int if total_resenas else 0 }}%"></div></div><span>{{ por_estrella[n] }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="resenas-grid">
+        <div class="resenas-lista">
+          {% for r in resenas %}
+            <article class="resena">
+              <div class="resena-top">
+                <span class="estrellas-fila" aria-label="{{ r.estrellas }} de 5 estrellas">{% for i in range(1, 6) %}<span class="estrella {{ 'llena' if i <= r.estrellas }}">★</span>{% endfor %}</span>
+              </div>
+              <p class="resena-texto">{{ r.comentario }}</p>
+              <div class="resena-pie">
+                <span>{{ r.autor }} · {{ r.fecha.strftime("%d/%m/%Y") }}</span>
+                {% if current_user.is_authenticated and (current_user.id == r.usuario_id or current_user.rol == "admin") %}
+                  <form method="post" action="{{ url_for('resenas.eliminar', id=r.id) }}" onsubmit="return confirm('¿Eliminar esta reseña?');">
+                    <input type="hidden" name="token" value="{{ token_csrf() }}">
+                    <input type="hidden" name="desde_perfume" value="{{ p.id }}">
+                    <button type="submit" class="resena-borrar">Eliminar</button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          {% else %}
+            <p class="resenas-vacio">Este perfume todavía no tiene reseñas. ¡Cuéntanos qué te pareció!</p>
+          {% endfor %}
+        </div>
+
+        <div class="resena-form-caja">
+          <h3>Deja tu reseña</h3>
+          {% if current_user.is_authenticated %}
+            <form method="post" action="{{ url_for('resenas.nueva') }}" class="resena-form">
+              <input type="hidden" name="token" value="{{ token_csrf() }}">
+              <input type="hidden" name="perfume_id" value="{{ p.id }}">
+              <input type="hidden" name="desde" value="perfume">
+              <label>Tu calificación</label>
+              <div class="estrellas-input">
+                {% for i in [5, 4, 3, 2, 1] %}
+                  <input type="radio" id="est{{ i }}" name="estrellas" value="{{ i }}" required>
+                  <label for="est{{ i }}" title="{{ i }} estrella{{ 's' if i != 1 }}">★</label>
+                {% endfor %}
+              </div>
+              <label for="reComentario">Tu comentario</label>
+              <textarea id="reComentario" name="comentario" rows="4" minlength="10" maxlength="500" required placeholder="Cuéntanos tu experiencia (mínimo 10 letras)"></textarea>
+              <button type="submit" class="btn btn-primary">Publicar reseña</button>
+            </form>
+          {% else %}
+            <p>Para dejar una reseña necesitas una cuenta en Noir.</p>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Iniciar sesión</a>
+            <a href="{{ url_for('auth.registro') }}" class="btn btn-outline">Crear cuenta</a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if relacionados %}
+    <section class="pp-relacionados">
+      <span class="eyebrow">Sigue explorando</span>
+      <h2>También te puede gustar</h2>
+      <div class="pp-rel-grid">
+        {% for r in relacionados %}
+          <a class="pp-rel" href="{{ url_de(r) }}">
+            <div class="pp-rel-img"><img src="{{ r.url_imagen }}" alt="" loading="lazy" decoding="async"></div>
+            <span class="pp-rel-marca">{{ r.marca }}</span>
+            <span class="pp-rel-nombre">{{ r.nombre }}</span>
+            {% if r.tamanos %}<span class="pp-rel-precio">Desde {{ (r.tamanos|map(attribute="precio")|min)|pesos }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+  </div>
+</main>
+
+{% set base = "/" %}
+{% include "_pie.html" %}
+{% include "_carrito.html" %}
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script src="{{ url_for('static', filename='perfume.js') }}"></script>
+</body>
+</html>

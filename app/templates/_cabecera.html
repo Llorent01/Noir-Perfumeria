@@ -1,0 +1,76 @@
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header class="site-header">
+  <div class="header-inner">
+
+    <a href="{{ base }}#inicio" class="logo" aria-label="Noir — Inicio">
+      <img src="/static/img/Logo 640px.png" alt="Noir" class="logo-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+      <span class="logo-text" style="display:none;">Noir</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Navegación principal">
+      <ul>
+        <li><a href="{{ base }}#inicio">Inicio</a></li>
+        <li><a href="{{ base }}#mas-vendidos">Más vendidos</a></li>
+        <li><a href="{{ base }}#que-es-un-decant">¿Qué es un decant?</a></li>
+        <li><a href="{{ base }}#decants" class="nav-featured">Perfumes<span class="nav-dot"></span></a></li>
+        <li><a href="{{ base }}#nosotros">Nosotros</a></li>
+        <li><a href="{{ base }}#resenas">Reseñas</a></li>
+        <li><a href="{{ base }}#contacto">Contacto</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <div class="search-wrap header-search-inline" id="searchWrap">
+        <input type="text" class="search-input" id="searchInput" placeholder="Buscar fragancia…" aria-label="Buscar fragancia">
+        <button class="icon-btn" id="searchToggle" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+      </div>
+
+      <a class="btn-whatsapp btn btn-sm header-whatsapp" id="headerWhatsapp" target="_blank" rel="noopener">
+        <img src="/static/assets/whatsapp.svg" alt="" aria-hidden="true">
+        <span>WhatsApp</span>
+      </a>
+
+      <button class="icon-btn" id="accountToggle" aria-label="Mi cuenta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="3.4"/><path d="M5 19.5c1.4-3.3 4-5 7-5s5.6 1.7 7 5"/></svg>
+        <span class="cart-count" id="accountBadge" style="display:none;"></span>
+      </button>
+
+      <button class="icon-btn" id="cartToggle" aria-label="Abrir carrito">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 6h2l1.6 10.2a2 2 0 0 0 2 1.8h7.6a2 2 0 0 0 2-1.7L20 8H7"/><circle cx="10" cy="21" r="1"/><circle cx="17" cy="21" r="1"/></svg>
+        <span class="cart-count" id="cartCount">0</span>
+      </button>
+
+      <button class="icon-btn nav-toggle" id="navToggle" aria-label="Abrir menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+
+  </div>
+</header>
+
+<!-- Mobile nav -->
+<div class="mobile-nav" id="mobileNav">
+  <div class="mobile-nav-top">
+    <span class="logo-text">Noir</span>
+    <button class="icon-btn" id="navClose" aria-label="Cerrar menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <ul>
+    <li><a href="{{ base }}#inicio">Inicio</a></li>
+    <li><a href="{{ base }}#que-es-un-decant">¿Qué es un decant?</a></li>
+    <li><a href="{{ base }}#mas-vendidos">Más vendidos</a></li>
+    <li><a href="{{ base }}#decants">Decants</a></li>
+    <li><a href="{{ base }}#nosotros">Nosotros</a></li>
+    <li><a href="{{ base }}#resenas">Reseñas</a></li>
+    <li><a href="{{ base }}#contacto">Contacto</a></li>
+  </ul>
+  <div class="mobile-search">
+    <input type="text" id="mobileSearchInput" placeholder="Buscar fragancia…" aria-label="Buscar fragancia">
+  </div>
+</div>
+

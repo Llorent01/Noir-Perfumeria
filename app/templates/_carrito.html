@@ -1,0 +1,34 @@
+<!-- ============================================================
+     CART DRAWER
+     ============================================================ -->
+<div class="overlay" id="overlay"></div>
+<aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
+  <div class="cart-head">
+    <h3>Tu carrito</h3>
+    <button class="icon-btn" id="cartClose" aria-label="Cerrar carrito">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="cart-promos" id="cartPromos"></div>
+    <div class="cart-subtotal">
+      <span>Subtotal</span>
+      <span id="cartSubtotal">$0</span>
+    </div>
+    <a class="btn btn-primary btn-block" id="cartWhatsappBtn" target="_blank" rel="noopener">Finalizar por WhatsApp</a>
+  </div>
+</aside>
+
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12l4 4 10-10"/></svg>
+  <span id="toastText">Agregado al carrito</span>
+</div>
+
+<!-- Floating WhatsApp (mobile) -->
+<a class="fab-whatsapp" id="fabWhatsapp" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+  <img src="/static/assets/whatsapp.svg" alt="" aria-hidden="true">
+</a>
+

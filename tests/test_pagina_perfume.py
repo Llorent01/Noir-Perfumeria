@@ -1,0 +1,51 @@
+from conftest import TOKEN
+from app.models import Resena
+from app.tienda import url_de
+
+
+def test_pagina_del_perfume_carga(cliente, perfume):
+    r = cliente.get(url_de(perfume))
+    assert r.status_code == 200
+    assert perfume.nombre.encode() in r.data
+    assert b"Rese" in r.data
+
+
+def test_la_direccion_funciona_sin_el_nombre(cliente, perfume):
+    assert cliente.get(f"/perfume/{perfume.id}").status_code == 200
+
+
+def test_perfume_que_no_existe_da_404(cliente):
+    assert cliente.get("/perfume/9999").status_code == 404
+
+
+def test_api_trae_la_direccion_de_cada_perfume(cliente, perfume):
+    dato = [d for d in cliente.get("/api/perfumes").get_json() if d["id"] == perfume.id][0]
+    assert dato["url"] == url_de(perfume)
+    assert dato["url"].startswith(f"/perfume/{perfume.id}/")
+
+
+def test_resena_escrita_en_la_pagina_vuelve_a_la_pagina(app, admin_cliente, perfume):
+    r = admin_cliente.post("/resenas/nueva", data={"token": TOKEN, "perfume_id": perfume.id, "desde": "perfume",
+                                                    "estrellas": "5", "comentario": "Huele increíble y dura mucho"})
+    assert r.status_code == 302
+    assert r.headers["Location"].startswith(f"/perfume/{perfume.id}/")
+    assert Resena.query.filter_by(perfume_id=perfume.id).count() == 1
+    pagina = admin_cliente.get(url_de(perfume))
+    assert b"Huele incre" in pagina.data
+
+
+def test_las_resenas_de_otro_perfume_no_salen_aqui(app, admin_cliente, perfume, perfume2):
+    admin_cliente.post("/resenas/nueva", data={"token": TOKEN, "perfume_id": perfume2.id,
+                                                "estrellas": "4", "comentario": "Comentario del otro perfume"})
+    assert b"Comentario del otro perfume" not in admin_cliente.get(url_de(perfume)).data
+
+
+def test_error_de_resena_vuelve_a_la_pagina(app, admin_cliente, perfume):
+    r = admin_cliente.post("/resenas/nueva", data={"token": TOKEN, "perfume_id": perfume.id, "desde": "perfume",
+                                                    "estrellas": "5", "comentario": "corto"})
+    assert r.headers["Location"].startswith(f"/perfume/{perfume.id}/")
+    assert "resena=comentario" in r.headers["Location"]
+
+
+def test_el_inicio_ya_no_trae_el_modal(cliente):
+    assert b"modalOverlay" not in cliente.get("/").data
