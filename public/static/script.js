@@ -84,6 +84,21 @@ function svgFull(){
    STATE
    ============================================================ */
 let cart = []; // {id, size:'5'|'10'|'100', qty}
+
+// El carrito se guarda en el navegador para que no se pierda al cambiar de página
+function guardarCarrito(){
+  try { localStorage.setItem("noir_carrito", JSON.stringify(cart)); } catch (e) {}
+}
+
+function cargarCarrito(){
+  try {
+    const guardado = JSON.parse(localStorage.getItem("noir_carrito") || "[]");
+    // solo quedan los perfumes que todavía existen y las cantidades válidas
+    cart = guardado.filter(c => byId(c.id) && priceFor(byId(c.id), c.size) && c.qty > 0 && c.qty <= 99);
+  } catch (e) {
+    cart = [];
+  }
+}
 let selectedSize = {}; // productId -> '5' | '10'  (per card selection)
 
 /* ============================================================
@@ -398,6 +413,7 @@ function variantLabel(p, size){
 }
 
 function renderCart(){
+  guardarCarrito();
   const countEl = $("#cartCount");
   const totalQty = cart.reduce((s, c) => s + c.qty, 0);
   countEl.textContent = totalQty;
@@ -576,7 +592,6 @@ function irAlPerfume(id){
    CART DRAWER OPEN / CLOSE
    ============================================================ */
 function openCart(){
-  closeModal();
   $("#cartDrawer").classList.add("open");
   $("#overlay").classList.add("open");
   document.body.style.overflow = "hidden";
@@ -862,6 +877,7 @@ document.addEventListener("DOMContentLoaded", () => {
     .then(([datos, promos]) => {
       PRODUCTS = datos;
       PROMOS = promos;
+      cargarCarrito();
       if (document.body.dataset.pagina === "perfume") initPaginaPerfume();
       else init();
     })

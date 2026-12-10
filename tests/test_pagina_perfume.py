@@ -69,3 +69,18 @@ def test_los_estaticos_llevan_version_para_no_usar_cache_viejo(app, cliente):
             f.write("/* prueba */")
     html = cliente.get("/").get_data(as_text=True)
     assert "styles.css?v=" in html and "script.js?v=" in html
+
+
+def test_el_javascript_no_llama_funciones_del_modal_que_ya_no_existen():
+    import os
+    carpeta = os.path.join(os.path.dirname(__file__), "..", "public", "static")
+    for archivo in ("script.js", "perfume.js"):
+        texto = open(os.path.join(carpeta, archivo), encoding="utf-8").read()
+        assert "closeModal" not in texto and "openModal" not in texto, archivo
+
+
+def test_el_carrito_se_guarda_en_el_navegador_para_no_perderse_al_cambiar_de_pagina():
+    import os
+    ruta = os.path.join(os.path.dirname(__file__), "..", "public", "static", "script.js")
+    texto = open(ruta, encoding="utf-8").read()
+    assert "noir_carrito" in texto and "cargarCarrito();" in texto
