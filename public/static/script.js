@@ -241,13 +241,20 @@ function renderTicker(){
   $("#tickerTrack").innerHTML = seq.map(t => `<span class="ticker-item">${t}</span>`).join("");
 }
 
+// "Aromático Fresco" y "aromatico fresco" cuentan como la misma familia
+function claveFamilia(texto){
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 function populateFilters(){
   const brands = [...new Set(PRODUCTS.map(p => p.brand))].sort();
-  const families = [...new Set(PRODUCTS.map(p => p.familyTag))].sort();
+  const familias = {};
+  PRODUCTS.forEach(p => { if (!familias[claveFamilia(p.family)]) familias[claveFamilia(p.family)] = p.family; });
+  const families = Object.keys(familias).sort();
   const brandSel = $("#filterBrand");
   const familySel = $("#filterFamily");
   brands.forEach(b => brandSel.insertAdjacentHTML("beforeend", `<option value="${b}">${b}</option>`));
-  families.forEach(f => familySel.insertAdjacentHTML("beforeend", `<option value="${f}">${f}</option>`));
+  families.forEach(f => familySel.insertAdjacentHTML("beforeend", `<option value="${f}">${familias[f]}</option>`));
 }
 
 /* ============================================================
@@ -266,7 +273,7 @@ function applyFilters(){
   let list = PRODUCTS.filter(p => {
     if (brand && p.brand !== brand) return false;
     if (gender && p.gender !== gender) return false;
-    if (family && p.familyTag !== family) return false;
+    if (family && claveFamilia(p.family) !== family) return false;
     if (bestsellerOnly && !p.bestSeller) return false;
     if (stockOnly && !isEffectivelyInStock(p)) return false;
     if (query && !(p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query))) return false;

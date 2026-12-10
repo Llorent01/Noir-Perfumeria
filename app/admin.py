@@ -89,7 +89,7 @@ def formulario(id=0):
         if perfume is None:
             abort(404)
 
-    d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "", "familia_tag": "",
+    d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
          "socio_id": "", "ml_frasco": "100", "notas_salida": "", "notas_corazon": "", "notas_base": "",
          "precio_oferta": "", "etiqueta_oferta": "", "tipo": "arabe"}
@@ -97,7 +97,7 @@ def formulario(id=0):
         d["precio" + str(ml)] = ""
 
     if perfume:
-        for campo in ["nombre", "marca", "genero", "familia", "familia_tag", "notas",
+        for campo in ["nombre", "marca", "genero", "familia", "notas",
                       "descripcion", "imagen", "mas_vendido", "disponible", "socio_id",
                       "precio_oferta", "etiqueta_oferta", "tipo"]:
             d[campo] = getattr(perfume, campo) or ""
@@ -116,7 +116,7 @@ def formulario(id=0):
         if not token_valido():
             return redirect(url_for("admin.panel", msg="error"))
 
-        for campo in ["nombre", "marca", "familia", "familia_tag", "notas", "descripcion"]:
+        for campo in ["nombre", "marca", "familia", "notas", "descripcion"]:
             d[campo] = request.form.get(campo, "").strip()
         d["genero"] = request.form.get("genero", "")
         d["tipo"] = request.form.get("tipo", "arabe")
@@ -139,8 +139,8 @@ def formulario(id=0):
 
         if error != "":
             pass
-        elif d["nombre"] == "" or d["marca"] == "" or d["familia"] == "" or d["familia_tag"] == "":
-            error = "Completa nombre, marca, familia y tipo de fragancia."
+        elif d["nombre"] == "" or d["marca"] == "" or d["familia"] == "":
+            error = "Completa nombre, marca y familia olfativa."
         elif d["genero"] not in GENEROS:
             error = "Elige un género válido."
         elif d["tipo"] not in TIPOS_PERFUME:
@@ -200,7 +200,7 @@ def formulario(id=0):
                 perfume.genero = d["genero"]
                 perfume.tipo = d["tipo"]
                 perfume.familia = d["familia"]
-                perfume.familia_tag = d["familia_tag"]
+                perfume.familia_tag = d["familia"][:40]  # la columna vieja ya no se usa; se llena igual para no cambiar la base de datos
                 perfume.notas = d["notas"]
                 perfume.descripcion = d["descripcion"]
                 guardar_piramide(perfume, piramide)
@@ -229,7 +229,7 @@ def formulario(id=0):
                 db.session.rollback()
                 error = "No se pudo guardar el perfume. Revisa los datos e intenta de nuevo."
 
-    etiquetas = [fila[0] for fila in db.session.query(Perfume.familia_tag).distinct().order_by(Perfume.familia_tag)]
+    etiquetas = [fila[0] for fila in db.session.query(Perfume.familia).distinct().order_by(Perfume.familia)]
     return render_template("admin_formulario.html", d=d, id=id, error=error, socios=Socio.query.order_by(Socio.nombre).all(),
                            imagen_url=perfume.url_imagen if perfume else "",
                            generos=GENEROS, tipos=TIPOS_PERFUME, etiquetas=etiquetas, token=token_csrf())

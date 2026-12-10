@@ -51,16 +51,13 @@
                 {% endfor %}
               </select>
             </div>
-            <div class="field">
-              <label for="familia_tag">Tipo de fragancia (filtro)</label>
-              <input type="text" id="familia_tag" name="familia_tag" list="lista_tags" value="{{ d.familia_tag }}" required>
+            <div class="field full">
+              <label for="familia">Familia olfativa (ej: Oriental Especiado)</label>
+              <input type="text" id="familia" name="familia" list="lista_tags" value="{{ d.familia }}" required>
               <datalist id="lista_tags">
                 {% for e in etiquetas %}<option value="{{ e }}">{% endfor %}
               </datalist>
-            </div>
-            <div class="field full">
-              <label for="familia">Familia olfativa (ej: Oriental Especiado)</label>
-              <input type="text" id="familia" name="familia" value="{{ d.familia }}" required>
+              <p class="adm-hint">Es la que usa el filtro de la tienda. Escríbela igual en todos los perfumes de la misma familia.</p>
             </div>
             <div class="field full">
               <label for="notas_salida">Notas de salida</label>

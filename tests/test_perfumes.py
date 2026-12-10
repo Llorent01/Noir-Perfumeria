@@ -141,3 +141,16 @@ def test_oferta_mayor_al_precio_normal_no_se_guarda(app, admin_cliente, perfume)
     r = enviar(admin_cliente, f"/admin/perfume/{perfume.id}/editar", precio100="",
                precio_oferta="100", imagen=(None, ""))
     assert r.status_code == 200
+
+
+def test_perfume_se_guarda_sin_tipo_de_fragancia(app, admin_cliente):
+    datos_nuevo = datos(nombre="Sin tipo", familia="Aromático Fresco")
+    datos_nuevo.pop("familia_tag")
+    r = admin_cliente.post("/admin/perfume/nuevo", data=datos_nuevo, content_type="multipart/form-data")
+    assert r.status_code == 302
+    dato = [d for d in admin_cliente.get("/api/perfumes").get_json() if d["name"] == "Sin tipo"][0]
+    assert dato["family"] == "Aromático Fresco" and "familyTag" not in dato
+
+
+def test_formulario_ya_no_pide_tipo_de_fragancia(admin_cliente):
+    assert b"familia_tag" not in admin_cliente.get("/admin/perfume/nuevo").data

@@ -23,7 +23,7 @@ def perfumes():
             "id": p.id,
             "nombre": p.nombre,
             "marca": p.marca,
-            "familia_tag": p.familia_tag,
+            "familia": p.familia,
             "genero": p.genero,
             "imagen": p.url_imagen,
             "mas_vendido": p.id in destacados,

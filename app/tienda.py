@@ -3,7 +3,7 @@ import unicodedata
 from flask import Blueprint, render_template, jsonify, Response, abort, request
 from sqlalchemy.orm import selectinload
 from app.models import PerfumeNota, Promo, TIPOS_PERFUME
-from app.notas import piramide_de
+from app.notas import piramide_de, clave_de
 from sqlalchemy import func
 from app.database import db
 from app.models import Perfume, Resena
@@ -60,7 +60,6 @@ def api_perfumes():
             "brand": p.marca,
             "gender": p.genero,
             "family": p.familia,
-            "familyTag": p.familia_tag,
             "notes": p.notas,
             "pyramid": piramide_de(p),
             "type": p.tipo,
@@ -127,7 +126,7 @@ def perfume(id, slug=None):
 
     # Otros perfumes de la misma familia primero, y después los demás
     otros = Perfume.query.options(selectinload(Perfume.tamanos)).filter(Perfume.id != p.id).all()
-    otros.sort(key=lambda x: (x.familia_tag != p.familia_tag, x.tipo != p.tipo, x.id))
+    otros.sort(key=lambda x: (clave_de(x.familia) != clave_de(p.familia), x.tipo != p.tipo, x.id))
 
     mensaje, tipo = MENSAJES_RESENA.get(request.args.get("resena"), ("", "ok"))
     return render_template("perfume.html", p=p, base="/", piramide=piramide_de(p), url_de=url_de,

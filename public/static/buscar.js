@@ -54,7 +54,7 @@ function filaPerfume(p) {
     nombre.appendChild(crear("span", "adm-tag", "Más vendido"));
   }
   datos.appendChild(nombre);
-  datos.appendChild(crear("div", "adm-product-meta", p.marca + " · " + p.familia_tag));
+  datos.appendChild(crear("div", "adm-product-meta", p.marca + " · " + p.familia));
   producto.appendChild(miniatura);
   producto.appendChild(datos);
   tdProducto.appendChild(producto);
