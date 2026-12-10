@@ -1,4 +1,5 @@
 import os
+import os
 from datetime import timedelta
 from flask import Flask, jsonify, render_template
 from dotenv import load_dotenv
@@ -55,6 +56,15 @@ def crear_app():
     login_manager.init_app(app)
     for blueprint in (auth, tienda, admin, ventas, usuarios, api, gastos, dashboard, reportes, socio, resenas, lotes, retiros, creditos, promos):
         app.register_blueprint(blueprint)
+
+    # A cada archivo de /static se le agrega ?v=<fecha del archivo>. Así, cuando cambia el CSS o el JS,
+    # el navegador baja la versión nueva en vez de usar la que tenía guardada.
+    @app.url_defaults
+    def version_de_estaticos(endpoint, values):
+        if endpoint == "static" and "v" not in values and values.get("filename"):
+            ruta = os.path.join(app.static_folder, values["filename"])
+            if os.path.isfile(ruta):
+                values["v"] = int(os.path.getmtime(ruta))
 
     app.jinja_env.globals["token_csrf"] = token_csrf
     app.jinja_env.filters["pesos"] = pesos

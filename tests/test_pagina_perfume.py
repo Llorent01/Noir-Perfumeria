@@ -60,3 +60,12 @@ def test_el_inicio_solo_muestra_resenas_de_la_pagina(app, admin_cliente, cliente
     assert b"Comentario sobre la pagina" in inicio
     assert b"Comentario de un perfume" not in inicio
     assert b"rePerfume" not in inicio
+
+
+def test_los_estaticos_llevan_version_para_no_usar_cache_viejo(app, cliente):
+    import os
+    for nombre in ("styles.css", "script.js"):
+        with open(os.path.join(app.static_folder, nombre), "w") as f:
+            f.write("/* prueba */")
+    html = cliente.get("/").get_data(as_text=True)
+    assert "styles.css?v=" in html and "script.js?v=" in html
