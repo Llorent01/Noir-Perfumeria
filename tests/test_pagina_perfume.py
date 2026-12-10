@@ -49,3 +49,14 @@ def test_error_de_resena_vuelve_a_la_pagina(app, admin_cliente, perfume):
 
 def test_el_inicio_ya_no_trae_el_modal(cliente):
     assert b"modalOverlay" not in cliente.get("/").data
+
+
+def test_el_inicio_solo_muestra_resenas_de_la_pagina(app, admin_cliente, cliente, perfume):
+    admin_cliente.post("/resenas/nueva", data={"token": TOKEN, "perfume_id": perfume.id, "desde": "perfume",
+                                                "estrellas": "5", "comentario": "Comentario de un perfume"})
+    admin_cliente.post("/resenas/nueva", data={"token": TOKEN, "perfume_id": "",
+                                                "estrellas": "4", "comentario": "Comentario sobre la pagina"})
+    inicio = cliente.get("/").data
+    assert b"Comentario sobre la pagina" in inicio
+    assert b"Comentario de un perfume" not in inicio
+    assert b"rePerfume" not in inicio

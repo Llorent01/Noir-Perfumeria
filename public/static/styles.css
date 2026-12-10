@@ -783,108 +783,6 @@ input, select{ font-family: inherit; }
 .cart-subtotal span:last-child{ font-family: var(--font-display); font-size:1.5rem; color: var(--cream); }
 
 /* ============================================================
-   Product modal
-   ============================================================ */
-.modal-overlay{
-  position:fixed; inset:0; background: rgba(0,0,0,.72);
-  z-index: 98; opacity:0; pointer-events:none; transition: opacity .4s var(--ease);
-  display:flex; align-items:center; justify-content:center;
-  padding: 2rem 1.2rem;
-}
-.modal-overlay.open{ opacity:1; pointer-events:all; }
-.modal{
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  max-width: 920px; width:100%;
-  max-height: 88vh;
-  overflow-y:auto;
-  display:grid;
-  grid-template-columns: 1fr 1fr;
-  transform: translateY(24px); opacity:0;
-  transition: transform .45s var(--ease), opacity .45s var(--ease);
-}
-.modal-overlay.open .modal{ transform: translateY(0); opacity:1; }
-@media (max-width: 760px){ .modal{ grid-template-columns: 1fr; } }
-.modal-media{
-  background: radial-gradient(ellipse at 50% 30%, rgba(182,144,92,0.12), transparent 65%);
-  display:flex; align-items:center; justify-content:center;
-  padding: 3rem 2rem;
-  border-right: 1px solid var(--line);
-  position:relative;
-}
-@media (max-width: 760px){ .modal-media{ border-right:none; border-bottom:1px solid var(--line); padding: 2.5rem 1.5rem; } }
-.modal-product-image{
-  position:absolute;
-  inset:0;
-  width: 100%;
-  height: 100%;
-  max-width:none;
-  max-height:none;
-  object-fit: cover;
-}
-.modal-close{
-  position:absolute; top:1rem; right:1rem;
-  background:none; border:none; color: var(--cream);
-  width:32px; height:32px; display:flex; align-items:center; justify-content:center;
-  border:1px solid var(--line-strong); border-radius:50%;
-  z-index:2;
-}
-.modal-body{ padding: 2.6rem 2.4rem; display:flex; flex-direction:column; }
-.modal-brand{ font-size:.7rem; letter-spacing:.18em; text-transform:uppercase; color: var(--muted); }
-.modal-name{ font-family: var(--font-display); font-size: 2.1rem; color: var(--cream); margin-top:.4rem; }
-.modal-desc{ margin-top: 1.1rem; font-size:.92rem; color: var(--bone); line-height:1.8; }
-.modal-notes{ margin-top: 1.4rem; padding-top:1.2rem; border-top: 1px solid var(--line); }
-.modal-notes h4{ font-size:.66rem; letter-spacing:.16em; text-transform:uppercase; color: var(--muted); margin-bottom:.6rem; }
-.modal-notes p{ font-size:.88rem; color: var(--bone); line-height:1.7; }
-.modal-size-label{ font-size:.68rem; letter-spacing:.14em; text-transform:uppercase; color: var(--muted); margin-top:1.6rem; margin-bottom:.7rem; }
-.modal-price{ font-family: var(--font-display); font-size: 1.9rem; color: var(--accent); margin-top:1.1rem; }
-.modal-actions{ display:flex; flex-direction:column; gap:.65rem; margin-top:1.4rem; }
-
-/* Variant groups: primary (5/10) get protagonism, secondary (15/20) are
-   smaller, full bottle (100ML) reads as a distinct, secondary alternative */
-.variant-group{ margin-bottom: .9rem; }
-.variant-group:last-child{ margin-bottom:0; }
-.variant-group-label{
-  font-size:.6rem; letter-spacing:.14em; text-transform:uppercase; color: var(--muted);
-  margin-bottom:.5rem; display:block;
-}
-.size-toggle{
-  display:flex; gap: .5rem;
-}
-.size-opt{
-  flex:1;
-  border: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--bone);
-  padding: .5rem .4rem;
-  font-size: .72rem;
-  letter-spacing: .08em;
-  border-radius: var(--radius);
-  transition: all .25s;
-  text-align:center;
-}
-.size-opt.active{ background: var(--cream); color: var(--black); border-color: var(--cream); }
-.size-opt[disabled]{ opacity:.3; pointer-events:none; text-decoration: line-through; }
-
-.size-opt-primary{ font-size:.82rem; padding:.85rem .5rem; font-weight:500; white-space:nowrap; }
-.size-opt-secondary{ font-size:.7rem; padding:.55rem .4rem; color: var(--muted); white-space:nowrap; }
-.size-opt-secondary.active{ color: var(--black); }
-
-.variant-full-wrap{ margin-top: 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
-.variant-full{
-  display:flex; align-items:center; justify-content:space-between;
-  width:100%; gap:1rem;
-  border:1px solid var(--line); border-radius: var(--radius);
-  background:transparent;
-  padding:.85rem 1.1rem; margin-top:.6rem;
-  transition: border-color .25s var(--ease), background .25s var(--ease);
-}
-.variant-full:hover{ border-color: var(--line-strong); }
-.variant-full.active{ border-color: var(--accent); background: var(--accent-soft); }
-.variant-full-label{ font-size:.76rem; color: var(--bone); letter-spacing:.02em; }
-.variant-full-price{ font-family: var(--font-body); font-weight:600; font-size:.88rem; color: var(--cream); }
-
-/* ============================================================
    Toast
    ============================================================ */
 .toast{
@@ -1361,7 +1259,6 @@ input[type="date"]{ color-scheme: dark; }
 .resenas-lista{ display: grid; gap: 1rem; }
 .resena{ background: var(--surface); border: 1px solid var(--line); padding: 1.2rem 1.3rem; }
 .resena-top{ display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
-.resena-sobre{ font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .resena-texto{ margin: 0 0 .8rem; color: var(--cream); overflow-wrap: anywhere; white-space: pre-line; }
 .resena-pie{ display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-size: .8rem; color: var(--muted); }
 .resena-borrar{ background: none; border: 0; color: var(--danger); cursor: pointer; font: inherit; text-decoration: underline; }
@@ -1455,16 +1352,7 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
 .adm-menu-btn{ -webkit-tap-highlight-color: transparent; -webkit-appearance:none; appearance:none; border-radius:0; }
 
 
-/* ---------- Pirámide olfativa ---------- */
-.piramide{margin:22px 0 6px}
-.piramide h4{font-family:var(--font-body);font-size:.68rem;font-weight:400;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
-.piramide[hidden],.modal-notes[hidden]{display:none}
-.piramide-nivel{margin-bottom:16px}
-.piramide-cab{display:flex;align-items:baseline;gap:10px;margin-bottom:9px;flex-wrap:wrap}
-.piramide-linea{width:18px;height:1px;background:var(--accent);align-self:center}
-.piramide-titulo{font-family:var(--font-display);font-size:1.15rem;color:var(--cream)}
-.piramide-ayuda{font-size:.72rem;color:var(--muted);letter-spacing:.04em}
-.piramide-notas{display:flex;flex-wrap:wrap;gap:8px}
+/* ---------- Notas (chips y panel de otros perfumes) ---------- */
 .nota-chip{font-family:var(--font-body);font-size:.8rem;letter-spacing:.04em;color:var(--bone);background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 15px;cursor:pointer;text-transform:capitalize;opacity:0;transform:translateY(6px);animation:notaEntra .6s var(--ease) forwards;animation-delay:var(--d,0ms);transition:border-color .45s var(--ease),color .45s var(--ease),background .45s var(--ease)}
 .nota-chip:hover,.nota-chip:focus-visible{border-color:var(--accent);color:var(--cream);outline:none}
 .nota-chip.activa{border-color:var(--accent);background:var(--accent-soft);color:var(--cream)}
@@ -1481,12 +1369,6 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
 .nota-mini img{width:100%;height:88px;object-fit:contain;display:block;margin-bottom:8px}
 .nota-mini-marca{display:block;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
 .nota-mini-nombre{display:block;font-family:var(--font-display);font-size:.95rem;line-height:1.15;margin-top:3px}
-#modalBox{transition:opacity .26s var(--ease)}
-#modalBox.cambiando{opacity:0}
-
-/* La imagen del modal ya no se estira cuando la pirámide alarga la tarjeta */
-.modal-media{ align-self:start; position:sticky; top:0; height:min(88vh, 620px); }
-@media (max-width: 760px){ .modal-media{ position:relative; height:300px; } }
 
 /* El menú del celular no deja pasar el scroll a la página de atrás */
 .mobile-nav{ overscroll-behavior:contain; overflow-y:auto; touch-action:pan-y; }

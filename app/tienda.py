@@ -33,16 +33,17 @@ def url_de(perfume):
 
 @tienda.route("/")
 def inicio():
-    ultimas = Resena.query.order_by(Resena.fecha.desc()).limit(12).all()
-    total = Resena.query.count()
-    promedio = db.session.query(func.avg(Resena.estrellas)).scalar()
-    perfumes = Perfume.query.order_by(Perfume.marca, Perfume.nombre).all()
+    # Aquí solo van las reseñas de la página; las de cada perfume salen en la página del perfume
+    de_la_pagina = Resena.perfume_id.is_(None)
+    ultimas = Resena.query.filter(de_la_pagina).order_by(Resena.fecha.desc()).limit(12).all()
+    total = Resena.query.filter(de_la_pagina).count()
+    promedio = db.session.query(func.avg(Resena.estrellas)).filter(de_la_pagina).scalar()
 
     mensaje, tipo = MENSAJES_RESENA.get(request.args.get("resena"), ("", "ok"))
 
     return render_template("tienda.html", resenas=ultimas, total_resenas=total,
                            promedio=round(float(promedio), 1) if promedio else 0,
-                           perfumes_resenas=perfumes, mensaje_resena=mensaje, tipo_resena=tipo)
+                           mensaje_resena=mensaje, tipo_resena=tipo)
 
 
 @tienda.route("/api/perfumes")

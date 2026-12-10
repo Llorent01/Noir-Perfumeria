@@ -15,14 +15,15 @@ def test_la_gente_sin_cuenta_no_puede_opinar(cliente):
 
 
 def test_cliente_deja_resena_de_un_perfume_y_se_ve_publica(cliente_normal, cliente, perfume):
+    from app.tienda import url_de
     r = dejar(cliente_normal, perfume_id=str(perfume.id), estrellas="4", comentario="Dura muchísimo, me encantó.")
     assert r.status_code == 302 and "resena=ok" in r.headers["Location"]
-    # cualquiera, incluso sin cuenta, la ve en el inicio
-    html = cliente.get("/").get_data(as_text=True)
+    # cualquiera, incluso sin cuenta, la ve en la página del perfume (no en el inicio)
+    html = cliente.get(url_de(perfume)).get_data(as_text=True)
     assert "Dura muchísimo, me encantó." in html
-    assert perfume.nombre in html
     assert "Cliente" in html  # solo el primer nombre del autor
     assert "Cliente Uno" not in html.split('id="resenas"')[1].split("</section>")[0]
+    assert "Dura muchísimo, me encantó." not in cliente.get("/").get_data(as_text=True)
 
 
 def test_resena_sobre_la_pagina(cliente_normal):
