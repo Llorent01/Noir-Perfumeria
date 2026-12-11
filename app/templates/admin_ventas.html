@@ -6,7 +6,7 @@
     <div>
       <span class="eyebrow">Control</span>
       <h1>Ventas</h1>
-      <p>Registra lo que vendes, lo que cada cliente ha abonado y lo que todavía debe.</p>
+      <p>{% if solo_ver %}Aquí aparecen las ventas que has registrado tú.{% else %}Registra lo que vendes, lo que cada cliente ha abonado y lo que todavía debe.{% endif %}</p>
     </div>
     <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="60"/>
@@ -57,12 +57,12 @@
         {% for p in pedidos %}
         <tr>
           <td>{{ p.fecha|fecha }}</td>
-          <td>{{ p.cliente_nombre }}</td>
+          <td>{{ p.cliente_nombre }}{% if not solo_ver %}<div class="adm-product-meta">Registró: {{ p.registrador.nombre if p.registrador else "—" }}</div>{% endif %}</td>
           <td>
             {% if p.detalles %}
               {% for l in p.detalles %}{{ l.nombre }}{% if not l.perfume_id %} <span class="adm-product-meta">(otro)</span>{% endif %}<div class="adm-product-meta">{{ l.cantidad }} × {{ l.ml }} ML</div>{% endfor %}
               {% if p.descuento > 0 %}<div class="adm-product-meta">Desc. {{ p.descuento|pesos }}</div>{% endif %}
-              {% if p.credito %}<div class="adm-product-meta"><a href="{{ url_for('creditos.detalle', id=p.credito.id) }}" style="text-decoration:underline;">Crédito</a></div>{% endif %}
+              {% if p.credito and not solo_ver %}<div class="adm-product-meta"><a href="{{ url_for('creditos.detalle', id=p.credito.id) }}" style="text-decoration:underline;">Crédito</a></div>{% endif %}
             {% endif %}
           </td>
           <td class="num">{{ p.total|pesos }}</td>

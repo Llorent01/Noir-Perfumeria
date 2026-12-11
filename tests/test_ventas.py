@@ -121,3 +121,52 @@ def test_venta_del_local_sigue_la_numeracion(admin_cliente, perfume):
     html = admin_cliente.get("/admin/ventas/nueva?local=1").get_data(as_text=True)
     assert "Venta #9 (Local)" in html
     assert "Venta #9" not in admin_cliente.get("/admin/ventas/nueva").get_data(as_text=True)
+
+
+def test_la_venta_guarda_quien_la_registro(admin_cliente, admin, perfume):
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
+    assert Pedido.query.one().usuario_id == admin.id
+    html = admin_cliente.get("/admin/ventas/").get_data(as_text=True)
+    assert "Registró: Admin Uno" in html
+
+
+def test_el_socio_registra_ventas_y_solo_ve_las_suyas(app, admin_cliente, perfume, cliente):
+    from conftest import crear_usuario, iniciar_sesion
+    crear_usuario("Cuenta Carlos", "carlos@noir.co", rol="socio")
+    iniciar_sesion(cliente, "carlos@noir.co")
+    # una venta del admin y otra del socio
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, cliente="Cliente del admin"))
+    r = cliente.post("/admin/ventas/nueva", data=venta(perfume, cliente="Cliente del socio"))
+    assert r.status_code == 302 and Pedido.query.count() == 2
+
+    html = cliente.get("/admin/ventas/").get_data(as_text=True)
+    assert "Cliente del socio" in html and "Cliente del admin" not in html
+    assert "Registró:" not in html and "/creditos" not in html
+
+    # la búsqueda en vivo tampoco le muestra las ajenas
+    datos = cliente.get("/admin/api/ventas?q=").get_json()
+    assert [v["cliente"] for v in datos["ventas"]] == ["Cliente del socio"]
+    assert "registro" in admin_cliente.get("/admin/api/ventas?q=").get_json()["ventas"][0]
+
+    # el admin ve las dos
+    html = admin_cliente.get("/admin/ventas/").get_data(as_text=True)
+    assert "Cliente del socio" in html and "Cliente del admin" in html
+
+
+def test_el_socio_solo_abre_su_venta_y_no_puede_cambiarla(app, admin_cliente, perfume, cliente):
+    from conftest import crear_usuario, iniciar_sesion
+    crear_usuario("Cuenta Carlos", "carlos@noir.co", rol="socio")
+    iniciar_sesion(cliente, "carlos@noir.co")
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, cliente="Ajena"))
+    cliente.post("/admin/ventas/nueva", data=venta(perfume, cliente="Mia"))
+    ajena, mia = Pedido.query.order_by(Pedido.id).all()
+
+    assert cliente.get(f"/admin/ventas/{ajena.id}").status_code == 404
+    r = cliente.get(f"/admin/ventas/{mia.id}")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    assert "Registrar abono" not in html and "Eliminar venta" not in html and "Cambiar fecha" not in html
+
+    for ruta in (f"/admin/ventas/{mia.id}/abono", f"/admin/ventas/{mia.id}/fecha", f"/admin/ventas/{mia.id}/eliminar"):
+        assert cliente.post(ruta, data={"token": TOKEN, "monto": "1000"}).status_code == 403
+    assert Pedido.query.count() == 2

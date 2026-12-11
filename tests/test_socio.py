@@ -184,7 +184,7 @@ def test_rol_socio_va_directo_a_su_pantalla_sin_formulario(app, cliente, perfume
     assert r.status_code == 302 and r.headers["Location"].endswith(f"/admin/socio/{s.id}")
     html = cliente.get(f"/admin/socio/{s.id}").get_data(as_text=True)
     assert "Carlos" in html and "Guardar" not in html and "/editar" not in html
-    assert "/admin/ventas" not in html and "/admin/usuarios" not in html
+    assert "/admin/usuarios" not in html
 
 
 def test_un_socio_no_ve_a_otro_socio(app, cliente):
@@ -199,7 +199,7 @@ def test_rol_socio_no_puede_crear_editar_eliminar_ni_entrar_al_resto(app, client
     assert cliente.post("/admin/socio/nuevo", data={"nombre": "X", "capital": "1000", "token": TOKEN}).status_code == 403
     assert cliente.post(f"/admin/socio/{s.id}/editar", data={"nombre": "X", "capital": "1000", "token": TOKEN}).status_code == 403
     assert cliente.post(f"/admin/socio/{s.id}/eliminar", data={"token": TOKEN}).status_code == 403
-    for ruta in ("/admin/", "/admin/ventas/", "/admin/usuarios/", "/admin/gastos/"):
+    for ruta in ("/admin/", "/admin/usuarios/", "/admin/gastos/", "/admin/retiros/", "/admin/lotes/"):
         assert cliente.get(ruta).status_code in (403, 404)
 
 

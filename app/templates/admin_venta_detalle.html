@@ -6,7 +6,7 @@
 
   <div class="adm-head">
     <div>
-      <span class="eyebrow">Venta #{{ p.id }} · {{ p.fecha|fecha }}</span>
+      <span class="eyebrow">Venta #{{ p.id }} · {{ p.fecha|fecha }}{% if not solo_ver %} · Registró: {{ p.registrador.nombre if p.registrador else "—" }}{% endif %}</span>
       <h1>{{ p.cliente_nombre }}</h1>
       {% for l in p.detalles %}
         <p>{{ l.cantidad }} × {{ l.ml }} ML de {{ l.nombre }}{% if l.marca %} ({{ l.marca }}){% endif %}{% if not l.perfume_id %} · perfume fuera del catálogo{% endif %}</p>
@@ -29,10 +29,11 @@
   </div>
   {% endif %}
 
-  {% if p.credito %}<div class="adm-msg ok">Esta venta es un crédito. <a href="{{ url_for('creditos.detalle', id=p.credito.id) }}" style="text-decoration:underline;">Ver el crédito</a> para ver cuánto nos costó y la ganancia.</div>{% endif %}
+  {% if p.credito and not solo_ver %}<div class="adm-msg ok">Esta venta es un crédito. <a href="{{ url_for('creditos.detalle', id=p.credito.id) }}" style="text-decoration:underline;">Ver el crédito</a> para ver cuánto nos costó y la ganancia.</div>{% endif %}
   {% if mensaje %}<div class="adm-msg ok">{{ mensaje }}</div>{% endif %}
   {% if error %}<div class="adm-error">{{ error }}</div>{% endif %}
 
+  {% if not solo_ver %}
   <section class="adm-card">
     <h2>Fecha de la venta</h2>
     <p class="adm-card-sub">Si la registraste otro día, cámbiala aquí. Los abonos hechos ese mismo día se mueven con ella.</p>
@@ -68,6 +69,7 @@
     </form>
   </section>
   {% endif %}
+  {% endif %}
 
   <h2 style="margin:2rem 0 1rem;">Historial de abonos</h2>
   <div class="adm-table-wrap">
@@ -75,20 +77,20 @@
       <div class="adm-empty">Todavía no hay abonos registrados.</div>
     {% else %}
     <table class="adm-table">
-      <thead><tr><th>Fecha</th><th>Monto</th><th></th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Monto</th>{% if not solo_ver %}<th></th>{% endif %}</tr></thead>
       <tbody>
         {% for a in p.abonos %}
         <tr>
           <td>{{ a.fecha|fecha }}</td>
           <td class="num">{{ a.monto|pesos }}</td>
-          <td>
+          {% if not solo_ver %}<td>
             <div class="adm-actions">
               <form method="post" action="{{ url_for('ventas.eliminar_abono', id=p.id, abono_id=a.id) }}" onsubmit="return confirm('¿Eliminar este abono?');">
                 <input type="hidden" name="token" value="{{ token }}">
                 <button type="submit" class="adm-btn-del">Eliminar</button>
               </form>
             </div>
-          </td>
+          </td>{% endif %}
         </tr>
         {% endfor %}
       </tbody>
@@ -96,11 +98,11 @@
     {% endif %}
   </div>
 
-  <div class="adm-form-actions">
+  {% if not solo_ver %}<div class="adm-form-actions">
     <form method="post" action="{{ url_for('ventas.eliminar', id=p.id) }}" onsubmit="return confirm('¿Eliminar esta venta y todos sus abonos?');">
       <input type="hidden" name="token" value="{{ token }}">
       <button type="submit" class="adm-btn-del">Eliminar venta</button>
     </form>
-  </div>
+  </div>{% endif %}
 
 {% endblock %}

@@ -185,10 +185,12 @@ def test_no_se_puede_retirar_si_el_dinero_no_esta_en_mano(admin_cliente, perfume
     crear_gasto(40000, "Publicidad", "Publicidad")
     c = cuentas()
     assert c["libre"] == 10000
-    assert [(f["disponible"], f["puede_retirar"]) for f in c["filas"]] == [(25000, 10000), (25000, 10000)]
-    retirar(admin_cliente, 1, 10001)
+    # lo libre se reparte por igual: 5000 para cada dueño
+    assert [(f["disponible"], f["puede_retirar"]) for f in c["filas"]] == [(25000, 5000), (25000, 5000)]
+    retirar(admin_cliente, 1, 5001)
     assert Retiro.query.count() == 0
-    retirar(admin_cliente, 1, 10000)
+    retirar(admin_cliente, 1, 5000)
     assert Retiro.query.count() == 1
-    # ya se usó todo lo libre: el otro dueño tampoco puede sacar más
-    assert cuentas()["libre"] == 0
+    # al retirar uno, la parte del otro no cambia: sigue teniendo 5000
+    c = cuentas()
+    assert [f["puede_retirar"] for f in c["filas"]] == [0, 5000]

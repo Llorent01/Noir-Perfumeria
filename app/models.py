@@ -89,6 +89,8 @@ class Pedido(db.Model):
     descuento_porcentaje = db.Column(db.SmallInteger)
 
     detalles = db.relationship("DetallePedido", backref="pedido", cascade="all, delete-orphan")
+    # quién registró la venta (un dueño o un socio)
+    registrador = db.relationship("Usuario", foreign_keys=[usuario_id])
     abonos = db.relationship("Abono", backref="pedido", cascade="all, delete-orphan", order_by="Abono.fecha")
 
     @property

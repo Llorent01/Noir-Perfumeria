@@ -93,7 +93,12 @@ function filaPerfume(p) {
 function filaVenta(v) {
   var fila = document.createElement("tr");
   fila.appendChild(celda(v.fecha));
-  fila.appendChild(celda(v.cliente));
+  var tdCliente = celda(v.cliente);
+  // solo los dueños reciben el nombre de quien registró la venta
+  if (v.registro !== undefined) {
+    tdCliente.appendChild(crear("div", "adm-product-meta", "Registró: " + (v.registro || "—")));
+  }
+  fila.appendChild(tdCliente);
 
   var tdPerfume = celda(v.perfume);
   tdPerfume.appendChild(crear("div", "adm-product-meta", v.detalle));

@@ -76,6 +76,10 @@ def cuentas():
     en_mano = resumen_dinero()["en_mano"]
     reservado = de_los_socios + fondo + retenido
     libre = max(en_mano - reservado, 0)
+    # Lo libre se reparte por igual entre los dos dueños. Se cuenta también lo que ya
+    # sacaron, para que la mitad de cada uno no cambie cuando el otro retira.
+    libre_inicial = max(en_mano + sacado[1] + sacado[2] - reservado, 0)
+    mitad = {1: libre_inicial // 2, 2: libre_inicial - libre_inicial // 2}
 
     nombres = nombres_duenos()
     filas = []
@@ -85,7 +89,7 @@ def cuentas():
         filas.append({"dueno": n, "nombre": nombres[n], "lotes": de_lotes[n], "socios": de_socios[n],
                       "creditos": de_creditos[n],
                       "total": total, "retirado": sacado[n], "disponible": disponible,
-                      "puede_retirar": min(disponible, libre)})
+                      "parte_libre": mitad[n], "puede_retirar": max(min(disponible, mitad[n] - sacado[n]), 0)})
     return {"filas": filas, "fondo": fondo, "retenido": retenido,
             "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
@@ -118,7 +122,7 @@ def inicio():
         elif int(d["monto"]) > disponible[int(d["dueno"])]:
             error = "No puede retirar más de lo que tiene disponible."
         elif int(d["monto"]) > puede[int(d["dueno"])]:
-            error = "No hay tanto dinero en mano. Hay que dejar lo de los socios y el capital de Noir."
+            error = "No hay tanto dinero libre en mano. Cada dueño puede sacar la mitad de lo libre; lo de los socios y el capital de Noir se queda."
         elif fecha is None or fecha > hoy():
             error = "La fecha no es válida."
         elif len(d["nota"]) > 255:

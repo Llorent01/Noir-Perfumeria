@@ -19,7 +19,8 @@
     <span class="adm-bar-tag">{{ "Socio" if current_user.rol == "socio" else "Administración" }}</span>
     <nav class="adm-bar-nav">
       {% if current_user.rol == "socio" %}
-      <a href="{{ url_for('socio.inicio') }}" class="active">Socio</a>
+      <a href="{{ url_for('socio.inicio') }}" class="{{ 'active' if request.blueprint == 'socio' }}">Socio</a>
+      <a href="{{ url_for('ventas.lista') }}" class="{{ 'active' if request.blueprint == 'ventas' }}">Mis ventas</a>
       {% else %}
       <a href="{{ url_for('dashboard.inicio') }}" class="{{ 'active' if request.endpoint == 'dashboard.inicio' }}">Dashboard</a>
 

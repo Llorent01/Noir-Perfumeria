@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, request, redirect, url_for, abort
 from sqlalchemy.exc import IntegrityError
 from app.seguridad import token_csrf, token_valido
-from app.auth import admin_requerido
+from flask_login import current_user
+from app.auth import admin_requerido, admin_o_socio
 from app.database import db
 from app.models import Perfume, Pedido, DetallePedido, Abono
 from app.inventario import devolver_stock
@@ -11,6 +12,18 @@ from datetime import datetime
 ventas = Blueprint("ventas", __name__, url_prefix="/admin/ventas")
 
 PRESENTACIONES = [5, 10, 100]
+
+
+def es_socio():
+    return current_user.rol == "socio"
+
+
+def pedidos_visibles():
+    """Un dueño ve todas las ventas; un socio solo las que él mismo registró."""
+    consulta = Pedido.query
+    if es_socio():
+        consulta = consulta.filter(Pedido.usuario_id == current_user.id)
+    return consulta
 
 
 def entero_positivo(texto):
@@ -35,17 +48,17 @@ def frascos_por_perfume():
 
 
 @ventas.route("/")
-@admin_requerido
+@admin_o_socio
 def lista():
     buscar = request.args.get("buscar", "").strip()
     solo_deuda = request.args.get("estado") == "deuda"
 
-    consulta = Pedido.query.filter(Pedido.cliente_nombre.like("%" + buscar + "%"))
+    consulta = pedidos_visibles().filter(Pedido.cliente_nombre.like("%" + buscar + "%"))
     pedidos = consulta.order_by(Pedido.fecha.desc()).all()
     if solo_deuda:
         pedidos = [p for p in pedidos if p.debe > 0]
 
-    todos = Pedido.query.all()
+    todos = pedidos_visibles().all()
     datos = {
         "cantidad": len(todos),
         "vendido": sum(p.total for p in todos),
@@ -61,7 +74,7 @@ def lista():
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
 
     return render_template("admin_ventas.html", pedidos=pedidos, buscar=buscar,
-                           solo_deuda=solo_deuda, datos=datos, mensaje=mensaje, tipo=tipo)
+                           solo_deuda=solo_deuda, datos=datos, mensaje=mensaje, tipo=tipo, solo_ver=es_socio())
 
 
 CAMPOS_LINEA = ["perfume_id", "perfume_otro", "marca_otro", "costo_otro", "presentacion",
@@ -163,7 +176,7 @@ def nombre_venta_local():
 
 
 @ventas.route("/nueva", methods=["GET", "POST"])
-@admin_requerido
+@admin_o_socio
 def nueva():
     d = {"cliente": "", "subtotal": "", "descuento_tipo": "ninguno", "descuento_valor": "", "abono": "",
          "lineas": [linea_vacia()]}
@@ -228,7 +241,8 @@ def nueva():
         if error == "":
             try:
                 pedido = Pedido(cliente_nombre=d["cliente"], subtotal=subtotal, descuento=descuento,
-                                descuento_porcentaje=porcentaje, total=total, estado="registrado")
+                                descuento_porcentaje=porcentaje, total=total, estado="registrado",
+                                usuario_id=current_user.id)
                 for linea in detalles:
                     pedido.detalles.append(linea)
                 if int(d["abono"] or 0) > 0:
@@ -247,14 +261,15 @@ def nueva():
 
 def mostrar_detalle(pedido, error="", mensaje=""):
     return render_template("admin_venta_detalle.html", p=pedido, error=error,
-                           mensaje=mensaje, hoy=hoy().isoformat(), token=token_csrf())
+                           mensaje=mensaje, hoy=hoy().isoformat(), token=token_csrf(), solo_ver=es_socio())
 
 
 @ventas.route("/<int:id>")
-@admin_requerido
+@admin_o_socio
 def detalle(id):
     pedido = db.session.get(Pedido, id)
-    if pedido is None:
+    # un socio solo puede abrir las ventas que él registró
+    if pedido is None or (es_socio() and pedido.usuario_id != current_user.id):
         abort(404)
     mensajes = {"abono": "Abono registrado.", "abonoeliminado": "Abono eliminado.", "fecha": "Fecha cambiada."}
     return mostrar_detalle(pedido, mensaje=mensajes.get(request.args.get("msg"), ""))
