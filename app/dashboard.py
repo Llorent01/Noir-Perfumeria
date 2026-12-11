@@ -46,7 +46,7 @@ def inicio():
         "admin_dashboard.html",
         r=resumen,
         reparto=reparto_en_mano(resumen["en_mano"]),
-        ganancias_mes=ganancias_por_mes(12),
+        ganancias_mes=ganancias_por_mes(solo_actual=True),
         duenos=nombres_duenos(),
         mi_dueno=dueno_de(current_user),
         meses=visibles,

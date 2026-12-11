@@ -80,9 +80,10 @@ def liberado(fuente, hasta):
     return fuente["reparto"](max(cobrado - fuente["base"], 0))
 
 
-def ganancias_por_mes(cantidad=12):
+def ganancias_por_mes(cantidad=12, solo_actual=False):
     """Lo que le tocó a cada dueño en cada mes y si ya lo retiró.
-    Los retiros se van descontando de los meses más antiguos primero."""
+    Los retiros se van descontando de los meses más antiguos primero.
+    Con solo_actual solo queda el mes de hoy, y cuenta solo lo retirado en este mes."""
     lista = fuentes()
     fechas = [d for f in lista for d, _ in f["eventos"]] + [f["libera"] for f in lista if f["libera"] not in (None, date.min)]
     if not fechas:
@@ -107,8 +108,12 @@ def ganancias_por_mes(cantidad=12):
                       "ganancia": {n: actual[n] - previo[n] for n in (1, 2)}})
         previo = actual
 
+    consulta = db.session.query(Retiro.dueno, func.sum(Retiro.monto))
+    if solo_actual:
+        filas = filas[-1:]
+        consulta = consulta.filter(Retiro.fecha >= hoy_.replace(day=1))
     retirado = {1: 0, 2: 0}
-    for dueno, total in db.session.query(Retiro.dueno, func.sum(Retiro.monto)).group_by(Retiro.dueno).all():
+    for dueno, total in consulta.group_by(Retiro.dueno).all():
         retirado[dueno] = int(total or 0)
 
     # Cada mes se llena con lo retirado, empezando por el más antiguo

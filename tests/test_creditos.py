@@ -198,13 +198,33 @@ def test_ganancias_por_mes_y_retiros(admin_cliente, perfume):
     assert primero["retiro"][1]["estado"] == "retirado" and primero["retiro"][2]["estado"] == "pendiente"
     assert segundo["retiro"][1] == {"retirado": 3000, "pendiente": 12000, "estado": "parcial"}
 
+    # El dashboard solo muestra el mes actual: lo de meses anteriores no aparece
+    actual = ganancias_por_mes(solo_actual=True)
+    assert [f["mes"] for f in actual] == [nombre(hoy())]
+    assert actual[0]["ganancia"] == {1: 0, 2: 0}
     html = admin_cliente.get("/admin/").get_data(as_text=True)
-    assert "Ganancias por mes" in html and "dueno=1&amp;monto=12000" in html
-    # El botón Retirar solo sale en la columna del dueño que está viendo la pantalla
-    assert "dueno=2&amp;monto" not in html
+    assert "Ganancias de este mes" in html and nombre(hoy()) in html
+    assert nombre(mes_pasado) not in html and "dueno=1&amp;monto=12000" not in html
     # El retiro llega con los datos ya puestos
     html = admin_cliente.get("/admin/retiros/?dueno=2&monto=5000&nota=Ganancia").get_data(as_text=True)
     assert 'value="5000"' in html
+
+
+def test_ganancias_de_este_mes_con_retiro_parcial(admin_cliente, perfume):
+    from app.ganancias import ganancias_por_mes
+    from app.models import Retiro
+    from app.utilidades import hoy
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, costo="100000", envio="0", fecha=hoy().isoformat()))
+    # un retiro de otro mes no cuenta para este mes
+    db.session.add(Retiro(fecha=hoy().replace(day=1).replace(year=hoy().year - 1), dueno=1, monto=3000))
+    db.session.add(Retiro(fecha=hoy(), dueno=1, monto=2000))
+    db.session.commit()
+    fila = ganancias_por_mes(solo_actual=True)[0]
+    assert fila["ganancia"] == {1: 5000, 2: 5000}
+    assert fila["retiro"][1] == {"retirado": 2000, "pendiente": 3000, "estado": "parcial"}
+    assert fila["retiro"][2]["estado"] == "pendiente"
+    html = admin_cliente.get("/admin/").get_data(as_text=True)
+    assert "dueno=1&amp;monto=3000" in html
 
 
 def test_los_duenos_son_los_dos_admins(admin_cliente):
