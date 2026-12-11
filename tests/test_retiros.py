@@ -194,3 +194,13 @@ def test_no_se_puede_retirar_si_el_dinero_no_esta_en_mano(admin_cliente, perfume
     # al retirar uno, la parte del otro no cambia: sigue teniendo 5000
     c = cuentas()
     assert [f["puede_retirar"] for f in c["filas"]] == [0, 5000]
+
+
+def test_la_barra_del_dinero_en_mano_suma_cien(admin_cliente, perfume):
+    from app.retiros import barra_en_mano
+    lote_pagado_con_ganancia(perfume)
+    partes = barra_en_mano(cuentas())
+    assert [(p["clase"], p["valor"], p["porcentaje"]) for p in partes] == [
+        ("socios", 0, 0), ("d1", 25000, 25.0), ("d2", 25000, 25.0), ("capital", 50000, 50.0)]
+    html = admin_cliente.get("/admin/retiros/").get_data(as_text=True)
+    assert "¿Dónde está el dinero en mano?" in html and "Ha retirado" in html

@@ -1549,3 +1549,14 @@ a.nota-mini{ display: block; text-decoration: none; }
 @media (prefers-reduced-motion: reduce){
   @view-transition{ navigation: none; }
 }
+
+/* Retiros: barras que crecen suave desde la izquierda */
+.reparto-barra span, .prog-barra span{ transform-origin: left; animation: barraCrece 1.1s var(--ease) both; }
+.barra-leyenda{ display:flex; flex-wrap:wrap; gap:.6rem 1.8rem; font-size:.8rem; color:var(--bone); }
+.barra-leyenda strong{ color:var(--cream); font-weight:500; margin-left:.3rem; }
+.prog{ margin:0 0 1.3rem; }
+.prog-cabeza{ display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; font-size:.8rem; color:var(--bone); margin-bottom:.5rem; }
+.prog-barra{ height:3px; background:var(--line); overflow:hidden; }
+.prog-barra span{ display:block; height:100%; }
+.adm-card h2 + .prog{ margin-top: 1.2rem; }
+.prog:last-of-type{ margin-bottom: 1.8rem; }

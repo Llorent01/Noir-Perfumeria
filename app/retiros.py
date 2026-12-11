@@ -94,6 +94,23 @@ def cuentas():
             "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
 
+def barra_en_mano(c):
+    """Cómo se reparte el dinero en mano: socios, lo que cada dueño puede sacar ahora y lo que se queda en Noir."""
+    nombres = nombres_duenos()
+    puede = [f["puede_retirar"] for f in c["filas"]]
+    noir = max(c["en_mano"] - c["socios"] - sum(puede), 0)
+    partes = [
+        {"nombre": "Socios", "valor": c["socios"], "clase": "socios"},
+        {"nombre": "Puede retirar " + nombres[1], "valor": puede[0], "clase": "d1"},
+        {"nombre": "Puede retirar " + nombres[2], "valor": puede[1], "clase": "d2"},
+        {"nombre": "Se queda en Noir", "valor": noir, "clase": "capital"},
+    ]
+    total = sum(p["valor"] for p in partes)
+    for p in partes:
+        p["porcentaje"] = round(p["valor"] * 100 / total, 1) if total else 0
+    return partes
+
+
 @retiros.route("/", methods=["GET", "POST"])
 @admin_requerido
 def inicio():
@@ -139,7 +156,7 @@ def inicio():
     historial = Retiro.query.order_by(Retiro.fecha.desc(), Retiro.id.desc()).all()
     return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=nombres_duenos(), mi_dueno=mi_dueno,
                            mensaje=mensaje, tipo=tipo, hoy=hoy().isoformat(), token=token_csrf(),
-                           total_retirado=sum(r.monto for r in historial))
+                           total_retirado=sum(r.monto for r in historial), barra=barra_en_mano(c))
 
 
 @retiros.route("/<int:id>/eliminar", methods=["POST"])

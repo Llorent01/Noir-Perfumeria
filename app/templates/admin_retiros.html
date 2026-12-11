@@ -29,7 +29,25 @@
   </div>
 
   <section class="adm-card">
+    <h2>¿Dónde está el dinero en mano?</h2>
+    <div class="reparto-barra" aria-hidden="true">
+      {% for p in barra %}{% if p.porcentaje > 0 %}<span class="reparto-{{ p.clase }}" style="width: {{ p.porcentaje }}%"></span>{% endif %}{% endfor %}
+    </div>
+    <div class="barra-leyenda">
+      {% for p in barra %}
+      <div><i class="reparto-punto reparto-{{ p.clase }}"></i> {{ p.nombre }} <strong>{{ p.valor|pesos }}</strong></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="adm-card">
     <h2>Cuenta de cada dueño</h2>
+    {% for f in c.filas %}
+    <div class="prog">
+      <div class="prog-cabeza"><span>{{ f.nombre }}</span><span>Ha retirado {{ f.retirado|pesos }} de {{ f.total|pesos }}</span></div>
+      <div class="prog-barra" aria-hidden="true"><span class="reparto-d{{ f.dueno }}" style="width: {{ (f.retirado * 100 / f.total)|round(1) if f.total else 0 }}%"></span></div>
+    </div>
+    {% endfor %}
     <div class="adm-table-wrap">
       <table class="adm-table">
         <thead><tr><th>Dueño</th><th>De lotes</th><th>De socios</th><th>De créditos</th><th>Le ha tocado</th><th>Ya retiró</th><th>Disponible</th><th>Puede retirar ahora</th></tr></thead>
