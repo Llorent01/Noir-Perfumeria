@@ -8,6 +8,7 @@ from app.lotes import calcular as calcular_lote
 from app.creditos import calcular as calcular_credito
 from app.socio import calcular as calcular_socio
 from app.models import Lote, Socio, Retiro, Credito, Usuario
+from app.finanzas import resumen as resumen_dinero
 from app.seguridad import token_csrf, token_valido
 from app.utilidades import leer_fecha, hoy
 
@@ -48,10 +49,12 @@ def cuentas():
             retenido += r["fondo"] + r["ganancia"]
 
     # La mitad de Noir en las ganancias de los socios también es de los dos dueños
+    de_los_socios = 0  # lo que se les debe a los socios (su capital y su parte)
     for s in Socio.query.all():
         r = calcular_socio(s)
         de_socios[1] += r["dueno1"]
         de_socios[2] += r["dueno2"]
+        de_los_socios += r["socio_total"]
 
     # Las ganancias de los créditos de clientes se reparten igual que las de los lotes
     de_creditos = {1: 0, 2: 0}
@@ -68,14 +71,23 @@ def cuentas():
     for dueno, total in db.session.query(Retiro.dueno, func.sum(Retiro.monto)).group_by(Retiro.dueno).all():
         sacado[dueno] = int(total or 0)
 
+    # Solo se puede retirar de la plata que de verdad hay en mano, dejando aparte
+    # lo de los socios, el fondo de Noir y lo retenido por lotes con deuda
+    en_mano = resumen_dinero()["en_mano"]
+    reservado = de_los_socios + fondo + retenido
+    libre = max(en_mano - reservado, 0)
+
     nombres = nombres_duenos()
     filas = []
     for n in (1, 2):
         total = de_lotes[n] + de_socios[n] + de_creditos[n]
+        disponible = max(total - sacado[n], 0)
         filas.append({"dueno": n, "nombre": nombres[n], "lotes": de_lotes[n], "socios": de_socios[n],
                       "creditos": de_creditos[n],
-                      "total": total, "retirado": sacado[n], "disponible": max(total - sacado[n], 0)})
-    return {"filas": filas, "fondo": fondo, "retenido": retenido}
+                      "total": total, "retirado": sacado[n], "disponible": disponible,
+                      "puede_retirar": min(disponible, libre)})
+    return {"filas": filas, "fondo": fondo, "retenido": retenido,
+            "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
 
 @retiros.route("/", methods=["GET", "POST"])
@@ -83,6 +95,7 @@ def cuentas():
 def inicio():
     c = cuentas()
     disponible = {f["dueno"]: f["disponible"] for f in c["filas"]}
+    puede = {f["dueno"]: f["puede_retirar"] for f in c["filas"]}
     # Cada dueño solo puede retirar su propia plata
     mi_dueno = dueno_de(current_user)
     d = {"dueno": str(mi_dueno or 1), "monto": "", "fecha": hoy().isoformat(), "nota": ""}
@@ -104,6 +117,8 @@ def inicio():
             error = "El monto debe ser un número entero mayor a 0."
         elif int(d["monto"]) > disponible[int(d["dueno"])]:
             error = "No puede retirar más de lo que tiene disponible."
+        elif int(d["monto"]) > puede[int(d["dueno"])]:
+            error = "No hay tanto dinero en mano. Hay que dejar lo de los socios y el capital de Noir."
         elif fecha is None or fecha > hoy():
             error = "La fecha no es válida."
         elif len(d["nota"]) > 255:

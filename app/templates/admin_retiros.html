@@ -8,7 +8,7 @@
     <div>
       <span class="eyebrow">Ganancias</span>
       <h1>Retiros de ganancias</h1>
-      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de lotes y créditos ya pagados y la mitad de Noir en las ganancias de los socios. Lo que se retira baja el dinero en mano del dashboard.</p>
+      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de lotes y créditos ya pagados y la mitad de Noir en las ganancias de los socios, y nunca más que el dinero que hay en mano: siempre se deja lo de los socios, el fondo de Noir y lo retenido por lotes con deuda. Lo que se retira baja el dinero en mano del dashboard.</p>
     </div>
     <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
@@ -22,12 +22,17 @@
     <div class="adm-stat"><div class="adm-stat-label">Fondo de Noir para reinvertir</div><div class="adm-stat-value">{{ c.fondo|pesos }}</div></div>
     <div class="adm-stat"><div class="adm-stat-label">Retenido por lotes con deuda</div><div class="adm-stat-value">{{ c.retenido|pesos }}</div></div>
   </div>
+  <div class="adm-stats tres">
+    <div class="adm-stat"><div class="adm-stat-label">Dinero en mano</div><div class="adm-stat-value">{{ c.en_mano|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Reservado (socios, fondo y retenido)</div><div class="adm-stat-value">{{ c.reservado|pesos }}</div></div>
+    <div class="adm-stat"><div class="adm-stat-label">Libre para retirar</div><div class="adm-stat-value">{{ c.libre|pesos }}</div></div>
+  </div>
 
   <section class="adm-card">
     <h2>Cuenta de cada dueño</h2>
     <div class="adm-table-wrap">
       <table class="adm-table">
-        <thead><tr><th>Dueño</th><th>De lotes</th><th>De socios</th><th>De créditos</th><th>Le ha tocado</th><th>Ya retiró</th><th>Disponible</th></tr></thead>
+        <thead><tr><th>Dueño</th><th>De lotes</th><th>De socios</th><th>De créditos</th><th>Le ha tocado</th><th>Ya retiró</th><th>Disponible</th><th>Puede retirar ahora</th></tr></thead>
         <tbody>
           {% for f in c.filas %}
           <tr>
@@ -37,7 +42,8 @@
             <td class="num">{{ f.creditos|pesos }}</td>
             <td class="num">{{ f.total|pesos }}</td>
             <td class="num">{{ f.retirado|pesos }}</td>
-            <td class="num"><strong>{{ f.disponible|pesos }}</strong></td>
+            <td class="num">{{ f.disponible|pesos }}</td>
+            <td class="num"><strong>{{ f.puede_retirar|pesos }}</strong></td>
           </tr>
           {% endfor %}
         </tbody>

@@ -169,3 +169,26 @@ def test_la_pantalla_solo_ofrece_retirar_al_dueno_que_la_ve(app, admin_cliente, 
     iniciar_sesion(tercero, "admin3@noir.co")
     assert "tus propios retiros" in retirar(tercero, 1, 1000).get_data(as_text=True)
     assert Retiro.query.count() == 0
+
+
+def test_el_tope_es_el_dinero_en_mano_dejando_el_fondo_de_noir(app, admin_cliente, perfume):
+    lote_pagado_con_ganancia(perfume)
+    c = cuentas()
+    # en mano: 663000 cobrados - 563000 del lote = 100000; el fondo de Noir (50000) se queda
+    assert (c["en_mano"], c["reservado"], c["libre"]) == (100000, 50000, 50000)
+    assert [f["puede_retirar"] for f in c["filas"]] == [25000, 25000]
+
+
+def test_no_se_puede_retirar_si_el_dinero_no_esta_en_mano(admin_cliente, perfume):
+    lote_pagado_con_ganancia(perfume)
+    # un gasto grande se come el dinero en mano aunque la ganancia siga "disponible"
+    crear_gasto(40000, "Publicidad", "Publicidad")
+    c = cuentas()
+    assert c["libre"] == 10000
+    assert [(f["disponible"], f["puede_retirar"]) for f in c["filas"]] == [(25000, 10000), (25000, 10000)]
+    retirar(admin_cliente, 1, 10001)
+    assert Retiro.query.count() == 0
+    retirar(admin_cliente, 1, 10000)
+    assert Retiro.query.count() == 1
+    # ya se usó todo lo libre: el otro dueño tampoco puede sacar más
+    assert cuentas()["libre"] == 0
