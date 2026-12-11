@@ -1396,7 +1396,10 @@ input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin
 .pp-migas a:hover{ color: var(--accent); }
 .pp-migas-actual{ color: var(--bone); }
 
-.pp-top{ display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; animation: ppEntra .9s var(--ease) both; }
+.pp-top{ display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+/* primero entra la foto y un instante después la información */
+.pp-media{ animation: ppEntra .9s var(--ease) both; }
+.pp-info{ animation: ppEntra .9s var(--ease) .14s both; }
 @keyframes ppEntra{ from{ opacity: 0; transform: translateY(14px); } to{ opacity: 1; transform: none; } }
 
 .pp-media{ position: sticky; top: 6rem; }
@@ -1497,3 +1500,52 @@ a.nota-mini{ display: block; text-decoration: none; }
   .pp-tam{ min-width: 0; flex: 1 1 calc(50% - .4rem); }
 }
 .pp-add{ min-width: 0; padding-left: .8rem; padding-right: .8rem; letter-spacing: .1em; font-size: .72rem; }
+
+/* ============================================================
+   MOVIMIENTO NOIR
+   Todo suave, con la misma curva (--ease) y la línea dorada fina.
+   ============================================================ */
+
+/* Cards del catálogo: entran una tras otra al cargar y al filtrar */
+#catalogGrid .card{ animation: cardEntra .6s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes cardEntra{ from{ opacity: 0; transform: translateY(14px); } }
+
+/* Foto con zoom lento y una línea dorada que se dibuja al pasar el mouse */
+.card-media img{ transition: transform 1.2s var(--ease); }
+.card-media::after{
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left;
+  transition: transform .8s var(--ease); pointer-events: none;
+}
+@media (hover: hover){
+  .card:hover .card-media img{ transform: scale(1.045); }
+  .card:hover .card-media::after{ transform: scaleX(1); }
+}
+/* en el celular el "hover" se queda pegado después de tocar, así que no se levanta */
+@media (hover: none){ .card:hover{ transform: none; } }
+
+/* Carrito: el numerito late con un anillo dorado y la fila nueva entra */
+.cart-count.pulso{ animation: contadorPulso .5s var(--ease); }
+.cart-count.pulso::after{
+  content: ""; position: absolute; inset: -1px; border: 1px solid var(--accent); border-radius: 50%;
+  animation: contadorAnillo .9s var(--ease) forwards; pointer-events: none;
+}
+@keyframes contadorPulso{ 40%{ transform: scale(1.4); } }
+@keyframes contadorAnillo{ from{ transform: scale(1); opacity: .9; } to{ transform: scale(2.8); opacity: 0; } }
+.cart-item.nuevo{ animation: filaEntra .6s var(--ease) backwards; }
+@keyframes filaEntra{ from{ opacity: 0; transform: translateX(16px); } }
+.btn.ok{ background: transparent; color: var(--accent); border-color: var(--accent); }
+
+/* Página del perfume: el precio se funde al cambiar de presentación */
+.pp-precio.cambia{ animation: precioCambia .45s var(--ease); }
+@keyframes precioCambia{ from{ opacity: 0; transform: translateY(6px); } }
+
+/* Cambio de página: fundido suave (el navegador lo hace solo; si no lo soporta, nada cambia) */
+@view-transition{ navigation: auto; }
+::view-transition-old(root){ animation: .25s var(--ease) both vtSale; }
+::view-transition-new(root){ animation: .5s var(--ease) both vtEntra; }
+@keyframes vtSale{ to{ opacity: 0; } }
+@keyframes vtEntra{ from{ opacity: 0; } }
+@media (prefers-reduced-motion: reduce){
+  @view-transition{ navigation: none; }
+}

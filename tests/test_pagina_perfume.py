@@ -84,3 +84,13 @@ def test_el_carrito_se_guarda_en_el_navegador_para_no_perderse_al_cambiar_de_pag
     ruta = os.path.join(os.path.dirname(__file__), "..", "public", "static", "script.js")
     texto = open(ruta, encoding="utf-8").read()
     assert "noir_carrito" in texto and "cargarCarrito();" in texto
+
+
+def test_animaciones_noir_presentes():
+    import os
+    carpeta = os.path.join(os.path.dirname(__file__), "..", "public", "static")
+    css = open(os.path.join(carpeta, "styles.css"), encoding="utf-8").read()
+    js = open(os.path.join(carpeta, "script.js"), encoding="utf-8").read()
+    assert "@view-transition" in css
+    assert "cardEntra" in css and "contadorPulso" in css and "precioCambia" in css
+    assert "function pulsoCarrito" in js and "function confirmarBoton" in js

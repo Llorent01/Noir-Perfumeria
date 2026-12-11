@@ -84,6 +84,7 @@ function svgFull(){
    STATE
    ============================================================ */
 let cart = []; // {id, size:'5'|'10'|'100', qty}
+let ultimoAgregado = null; // "id|tamaño" de lo último que se agregó, para animar su fila
 
 // El carrito se guarda en el navegador para que no se pierda al cambiar de página
 function guardarCarrito(){
@@ -248,6 +249,8 @@ function renderCatalog(list){
   catalogGrid.innerHTML = list.length
     ? list.map(p => decantCard(p, "catalog")).join("")
     : `<p class="empty-state">No encontramos fragancias con esos filtros. Intenta ajustar tu búsqueda.</p>`;
+  // cada card entra un poquito después de la anterior (máximo 8 escalones)
+  catalogGrid.querySelectorAll(".card").forEach((card, i) => card.style.setProperty("--i", Math.min(i, 7)));
   $("#filtersCount").textContent = list.length ? `${list.length} fragancias` : "";
 }
 
@@ -312,8 +315,26 @@ function addToCart(id, size, qty = 1){
   const existing = cart.find(c => c.id === id && c.size === size);
   if (existing){ existing.qty += qty; }
   else { cart.push({ id, size, qty }); }
+  ultimoAgregado = id + "|" + size;
   renderCart();
+  pulsoCarrito();
   showToast(`${p.name} — ${size} ML agregado al carrito`);
+}
+
+// El numerito del carrito late una vez cuando agregas algo
+function pulsoCarrito(){
+  const el = $("#cartCount");
+  el.classList.remove("pulso");
+  void el.offsetWidth; // reinicia la animación si se agrega varias veces seguidas
+  el.classList.add("pulso");
+}
+
+// El botón dice "Añadido" un momento y vuelve a su texto
+function confirmarBoton(btn){
+  const texto = btn.textContent;
+  btn.classList.add("ok");
+  btn.textContent = "Añadido";
+  setTimeout(() => { btn.classList.remove("ok"); btn.textContent = texto; }, 1400);
 }
 
 function removeFromCart(id, size){
@@ -426,7 +447,7 @@ function renderCart(){
       const p = byId(c.id);
       const price = priceFor(p, c.size);
       return `
-      <div class="cart-item" data-id="${c.id}" data-size="${c.size}">
+      <div class="cart-item${ultimoAgregado === c.id + "|" + c.size ? " nuevo" : ""}" data-id="${c.id}" data-size="${c.size}">
         <div class="cart-item-media"><img src="${p.image}" alt="${p.name}"></div>
         <div class="cart-item-info">
           <div class="cart-item-name">${p.name}</div>
@@ -444,6 +465,8 @@ function renderCart(){
       </div>`;
     }).join("");
   }
+
+  ultimoAgregado = null;
 
   const promos = calcularPromos();
   let html = "";
@@ -519,6 +542,7 @@ function attachAddCartEvents(scopeEl){
       const p = byId(id);
       const size = selectedSize[id] || defaultSizeFor(p);
       addToCart(id, size, 1);
+      confirmarBoton(btn);
       openCart();
     });
   });

@@ -43,7 +43,7 @@ function iniciarCompra(p){
   pintarCompra(p);
 }
 
-function pintarCompra(p){
+function pintarCompra(p, animarPrecio){
   const variantes = variantList(p);
   const hayStock = isEffectivelyInStock(p);
   const precio = priceFor(p, tamanoPagina);
@@ -86,13 +86,18 @@ function pintarCompra(p){
 
   $$("#ppCompra .pp-tam").forEach(b => b.addEventListener("click", () => {
     tamanoPagina = b.dataset.size;
-    pintarCompra(p);
+    pintarCompra(p, true);
   }));
+  if (animarPrecio) $(".pp-precio").classList.add("cambia");
   $("#ppMenos").addEventListener("click", () => { if (cantidadPagina > 1){ cantidadPagina--; pintarCompra(p); } });
   $("#ppMas").addEventListener("click", () => { if (cantidadPagina < 20){ cantidadPagina++; pintarCompra(p); } });
 
   if (hayStock){
-    $("#ppAdd").addEventListener("click", () => { addToCart(p.id, tamanoPagina, cantidadPagina); openCart(); });
+    $("#ppAdd").addEventListener("click", () => {
+      addToCart(p.id, tamanoPagina, cantidadPagina);
+      confirmarBoton($("#ppAdd"));
+      openCart();
+    });
     const presentacion = esFrasco ? `${mlDe(p, tamanoPagina)} ML (frasco completo)` : `${tamanoPagina} ML (decant)`;
     const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: ${cantidadPagina}\nPrecio: ${fmt(precio * cantidadPagina)}`;
     $("#ppWa").href = waLink(msg);
