@@ -1560,3 +1560,30 @@ a.nota-mini{ display: block; text-decoration: none; }
 .prog-barra span{ display:block; height:100%; }
 .adm-card h2 + .prog{ margin-top: 1.2rem; }
 .prog:last-of-type{ margin-bottom: 1.8rem; }
+
+/* Dashboard: anillo del dinero en mano y ranking de perfumes */
+.reparto-con-anillo{ display:grid; grid-template-columns: 220px 1fr; gap: 2rem; align-items: center; margin-bottom: 1rem; }
+.anillo{ position: relative; width: 220px; height: 220px; }
+.anillo svg{ width: 100%; height: 100%; }
+.anillo-fondo, .anillo-seg{ fill: none; stroke-width: 2.4; }
+.anillo-fondo{ stroke: var(--line); stroke-width: 1; }
+.anillo-seg{ animation: anilloDibuja 1.3s var(--ease) both; }
+@keyframes anilloDibuja{ from{ stroke-dasharray: 0 100; } }
+.anillo-d1{ stroke: #c9a96e; }
+.anillo-d2{ stroke: #e6d3a8; }
+.anillo-socios{ stroke: #7f8fa6; }
+.anillo-capital{ stroke: #5a6b57; }
+.anillo-centro{ position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 2.2rem; }
+.anillo-centro span{ font-size: .62rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.anillo-centro strong{ font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; color: var(--cream); margin-top: .3rem; overflow-wrap: anywhere; }
+.reparto-con-anillo .reparto-grid{ grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 760px){
+  .reparto-con-anillo{ grid-template-columns: 1fr; justify-items: center; }
+  .reparto-con-anillo .reparto-grid{ width: 100%; }
+}
+.top-lista{ list-style: none; margin: 1.2rem 0 0; padding: 0; display: grid; gap: 1.1rem; }
+.top-fila{ display: flex; justify-content: space-between; gap: 1rem; font-size: .85rem; color: var(--bone); margin-bottom: .45rem; }
+.top-fila strong{ color: var(--cream); font-weight: 500; }
+.top-fila em{ font-style: normal; color: var(--muted); margin-left: .4rem; }
+.top-barra{ height: 3px; background: var(--line); overflow: hidden; }
+.top-barra span{ display: block; height: 100%; background: var(--accent); transform-origin: left; animation: barraCrece 1.1s var(--ease) both; }

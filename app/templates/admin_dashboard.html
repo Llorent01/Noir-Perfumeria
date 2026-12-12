@@ -54,17 +54,28 @@
 
   <section style="margin-top:2.4rem;">
     <div class="dash-titulo"><h2>¿De quién es el dinero en mano?</h2><a href="{{ url_for('retiros.inicio') }}">Ver retiros</a></div>
-    <div class="reparto-barra" aria-hidden="true">
-      {% for p in reparto.partes %}{% if p.porcentaje > 0 %}<span class="reparto-{{ p.clase }}" style="width: {{ p.porcentaje }}%"></span>{% endif %}{% endfor %}
-    </div>
-    <div class="comp-grid reparto-grid">
-      {% for p in reparto.partes %}
-      <div class="comp">
-        <div class="kpi-label"><i class="reparto-punto reparto-{{ p.clase }}"></i> {{ p.nombre }}</div>
-        <div class="comp-valor {{ 'neg' if p.valor < 0 }}">{{ p.valor|pesos }}</div>
-        <div class="comp-nota">{{ p.nota }}</div>
+    <div class="reparto-con-anillo">
+      <div class="anillo" aria-hidden="true">
+        <svg viewBox="0 0 42 42">
+          <circle class="anillo-fondo" cx="21" cy="21" r="15.9155"/>
+          {% set acum = namespace(valor=0) %}
+          {% for p in reparto.partes %}{% if p.porcentaje > 0 %}
+          <circle class="anillo-seg anillo-{{ p.clase }}" cx="21" cy="21" r="15.9155"
+                  stroke-dasharray="{{ p.porcentaje }} {{ 100 - p.porcentaje }}" stroke-dashoffset="{{ 25 - acum.valor }}"/>
+          {% set acum.valor = acum.valor + p.porcentaje %}
+          {% endif %}{% endfor %}
+        </svg>
+        <div class="anillo-centro"><span>En mano</span><strong>{{ r.en_mano|pesos }}</strong></div>
       </div>
-      {% endfor %}
+      <div class="comp-grid reparto-grid">
+        {% for p in reparto.partes %}
+        <div class="comp">
+          <div class="kpi-label"><i class="reparto-punto reparto-{{ p.clase }}"></i> {{ p.nombre }}</div>
+          <div class="comp-valor {{ 'neg' if p.valor < 0 }}">{{ p.valor|pesos }}</div>
+          <div class="comp-nota">{{ p.nota }}</div>
+        </div>
+        {% endfor %}
+      </div>
     </div>
     <p class="adm-hint">Las cuatro partes suman el dinero en mano ({{ r.en_mano|pesos }}). Las ganancias salen de lotes y créditos ya pagados; lo que todavía está retenido ({{ reparto.retenido|pesos }}) y el fondo de Noir ({{ reparto.fondo|pesos }}) quedan dentro del capital. Si el capital sale en negativo, hay más ganancias o deudas con socios asignadas que dinero registrado en mano.</p>
   </section>
@@ -147,6 +158,21 @@
       {% endif %}
     </section>
   </div>
+
+  {% if mas_vendidos %}
+  <section class="adm-card" style="margin-top:2.4rem;">
+    <h2>Perfumes más vendidos</h2>
+    <p class="adm-card-sub">Por unidades vendidas (decants y frascos). Sirve para decidir qué comprar en el próximo lote.</p>
+    <ol class="top-lista">
+      {% for v in mas_vendidos %}
+      <li>
+        <div class="top-fila"><span><strong>{{ v.perfume.nombre }}</strong> <em>{{ v.perfume.marca }}</em></span><span>{{ v.unidades }} {{ "unidad" if v.unidades == 1 else "unidades" }}</span></div>
+        <div class="top-barra"><span style="width: {{ v.porcentaje }}%;"></span></div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
 
   {% if lotes %}
   <section style="margin-top:2.4rem;">
@@ -299,3 +325,5 @@
   </section>
 
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}

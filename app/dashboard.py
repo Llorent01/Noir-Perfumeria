@@ -18,7 +18,7 @@ def reparto_en_mano(en_mano):
     """De la plata que hay en mano, cuánto le toca a cada cosa: ganancias de cada dueño, socios y capital de Noir."""
     c = cuentas()
     socios = sum(calcular_socio(s)["socio_total"] for s in Socio.query.all())
-    ganancias = [f["disponible"] for f in c["filas"]]
+    ganancias = [f["disponible_mes"] for f in c["filas"]]
     capital = en_mano - sum(ganancias) - socios
     partes = [
         {"nombre": "Ganancia de " + c["filas"][0]["nombre"], "valor": ganancias[0], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d1"},
@@ -55,6 +55,7 @@ def inicio():
         comparativo=finanzas.comparativo(meses),
         grafico=finanzas.grafico_mensual(6),
         categorias=finanzas.gastos_por_categoria(),
+        mas_vendidos=finanzas.perfumes_mas_vendidos(5),
         deudas=finanzas.mayores_deudas(5),
         ventas=finanzas.ultimas_ventas(5),
         movimientos=finanzas.movimientos()[:8],

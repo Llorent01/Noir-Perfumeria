@@ -84,6 +84,17 @@ def mayores_deudas(limite=5):
     return [{"pedido": p, "debe": _entero(d)} for p, d in filas]
 
 
+def perfumes_mas_vendidos(limite=5):
+    """Los perfumes que más unidades han salido (decants y frascos), con su porcentaje frente al primero."""
+    unidades = func.sum(DetallePedido.cantidad).label("unidades")
+    filas = (db.session.query(Perfume, unidades)
+             .join(DetallePedido, DetallePedido.perfume_id == Perfume.id)
+             .group_by(Perfume.id).order_by(desc("unidades"), Perfume.nombre).limit(limite).all())
+    mayor = _entero(filas[0][1]) if filas else 0
+    return [{"perfume": p, "unidades": _entero(u), "porcentaje": round(_entero(u) * 100 / mayor, 1) if mayor else 0}
+            for p, u in filas]
+
+
 def ultimas_ventas(limite=5):
     return Pedido.query.order_by(Pedido.fecha.desc(), Pedido.id.desc()).limit(limite).all()
 

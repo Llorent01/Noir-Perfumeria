@@ -39,7 +39,8 @@ def test_reparto_del_dinero_en_mano(admin_cliente, perfume):
     from app.dashboard import reparto_en_mano
     from app.finanzas import resumen
     from tests.test_creditos import crear
-    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, inicial="240000", precio="240000"))
+    from app.utilidades import hoy
+    admin_cliente.post("/admin/creditos/nuevo", data=crear("Laura", perfume, inicial="240000", precio="240000", fecha=hoy().isoformat()))
     r = resumen()
     reparto = reparto_en_mano(r["en_mano"])
     assert sum(p["valor"] for p in reparto["partes"]) == r["en_mano"]
@@ -47,3 +48,14 @@ def test_reparto_del_dinero_en_mano(admin_cliente, perfume):
     # El crédito se pagó por completo con plata de Noir: la ganancia (240-120-15 = 105.000) se reparte
     assert reparto["partes"][0]["valor"] + reparto["partes"][1]["valor"] == 52500
     assert "¿De quién es el dinero en mano?" in admin_cliente.get("/admin/").get_data(as_text=True)
+
+
+def test_dashboard_muestra_anillo_y_perfumes_mas_vendidos(admin_cliente, perfume, perfume2):
+    from conftest import crear_venta
+    from app.finanzas import perfumes_mas_vendidos
+    crear_venta(perfume, cantidad=3)
+    crear_venta(perfume2, cantidad=1)
+    lista = perfumes_mas_vendidos(5)
+    assert [(v["perfume"].nombre, v["unidades"], v["porcentaje"]) for v in lista] == [("9PM", 3, 100.0), ("Hawas Fire", 1, 33.3)]
+    html = admin_cliente.get("/admin/").get_data(as_text=True)
+    assert "anillo-fondo" in html and "Perfumes más vendidos" in html and "dashboard.js" in html

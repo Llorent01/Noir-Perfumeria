@@ -203,4 +203,15 @@ def test_la_barra_del_dinero_en_mano_suma_cien(admin_cliente, perfume):
     assert [(p["clase"], p["valor"], p["porcentaje"]) for p in partes] == [
         ("socios", 0, 0), ("d1", 25000, 25.0), ("d2", 25000, 25.0), ("capital", 50000, 50.0)]
     html = admin_cliente.get("/admin/retiros/").get_data(as_text=True)
-    assert "¿Dónde está el dinero en mano?" in html and "Ha retirado" in html
+    assert "¿Dónde está el dinero en mano?" in html and "Este mes ha retirado" in html
+
+
+def test_para_retirar_solo_cuenta_la_ganancia_de_este_mes(admin_cliente, perfume):
+    lote_pagado_con_ganancia(perfume)
+    f = cuentas()["filas"][0]
+    assert (f["ganancia_mes"], f["retirado_mes"], f["disponible_mes"]) == (25000, 0, 25000)
+    # un retiro de un mes anterior no gasta la ganancia de este mes
+    db.session.add(Retiro(fecha=hoy() - timedelta(days=45), dueno=1, monto=4000))
+    db.session.commit()
+    f = cuentas()["filas"][0]
+    assert (f["retirado_mes"], f["disponible_mes"]) == (0, 25000)

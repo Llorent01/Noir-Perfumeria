@@ -119,7 +119,7 @@ def test_pantallas(admin_cliente, perfume):
     assert "Laura" in html and "Deuda con Addi" in html
     assert "Laura" in admin_cliente.get("/admin/creditos/").get_data(as_text=True)
     assert "Créditos de clientes" in admin_cliente.get("/admin/").get_data(as_text=True)
-    assert "De créditos" in admin_cliente.get("/admin/retiros/").get_data(as_text=True)
+    assert "Ganancia de este mes" in admin_cliente.get("/admin/retiros/").get_data(as_text=True)
     assert "Ver el crédito" in admin_cliente.get(f"/admin/ventas/{c.pedido_id}").get_data(as_text=True)
     assert "Crédito" in admin_cliente.get("/admin/ventas/").get_data(as_text=True)
 

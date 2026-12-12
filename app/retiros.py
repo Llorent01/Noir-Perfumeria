@@ -81,15 +81,30 @@ def cuentas():
     libre_inicial = max(en_mano + sacado[1] + sacado[2] - reservado, 0)
     mitad = {1: libre_inicial // 2, 2: libre_inicial - libre_inicial // 2}
 
+    # Para retirar solo cuenta la ganancia de este mes (ya con el capital del socio y el
+    # de Noir recuperados) y lo que ya se retiró este mes
+    from app.ganancias import ganancias_por_mes  # aquí adentro porque ganancias también importa retiros
+    mes = ganancias_por_mes(solo_actual=True)
+    ganancia_mes = {n: max(mes[0]["ganancia"][n], 0) for n in (1, 2)} if mes else {1: 0, 2: 0}
+    retirado_mes = {1: 0, 2: 0}
+    desde = hoy().replace(day=1)
+    for dueno, total in (db.session.query(Retiro.dueno, func.sum(Retiro.monto))
+                         .filter(Retiro.fecha >= desde).group_by(Retiro.dueno).all()):
+        retirado_mes[dueno] = int(total or 0)
+
     nombres = nombres_duenos()
     filas = []
     for n in (1, 2):
         total = de_lotes[n] + de_socios[n] + de_creditos[n]
         disponible = max(total - sacado[n], 0)
+        disponible_mes = max(ganancia_mes[n] - retirado_mes[n], 0)
         filas.append({"dueno": n, "nombre": nombres[n], "lotes": de_lotes[n], "socios": de_socios[n],
                       "creditos": de_creditos[n],
                       "total": total, "retirado": sacado[n], "disponible": disponible,
-                      "parte_libre": mitad[n], "puede_retirar": max(min(disponible, mitad[n] - sacado[n]), 0)})
+                      "ganancia_mes": ganancia_mes[n], "retirado_mes": retirado_mes[n],
+                      "disponible_mes": disponible_mes,
+                      "parte_libre": mitad[n],
+                      "puede_retirar": max(min(disponible_mes, mitad[n] - sacado[n]), 0)})
     return {"filas": filas, "fondo": fondo, "retenido": retenido,
             "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
@@ -115,7 +130,7 @@ def barra_en_mano(c):
 @admin_requerido
 def inicio():
     c = cuentas()
-    disponible = {f["dueno"]: f["disponible"] for f in c["filas"]}
+    disponible = {f["dueno"]: f["disponible_mes"] for f in c["filas"]}
     puede = {f["dueno"]: f["puede_retirar"] for f in c["filas"]}
     # Cada dueño solo puede retirar su propia plata
     mi_dueno = dueno_de(current_user)
