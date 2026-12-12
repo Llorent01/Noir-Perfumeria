@@ -98,14 +98,17 @@ def cuentas():
         total = de_lotes[n] + de_socios[n] + de_creditos[n]
         disponible = max(total - sacado[n], 0)
         disponible_mes = max(ganancia_mes[n] - retirado_mes[n], 0)
+        # Lo que no se retira durante el mes pasa solo a ser capital de Noir
+        a_capital = max((total - ganancia_mes[n]) - (sacado[n] - retirado_mes[n]), 0)
         filas.append({"dueno": n, "nombre": nombres[n], "lotes": de_lotes[n], "socios": de_socios[n],
                       "creditos": de_creditos[n],
                       "total": total, "retirado": sacado[n], "disponible": disponible,
                       "ganancia_mes": ganancia_mes[n], "retirado_mes": retirado_mes[n],
-                      "disponible_mes": disponible_mes,
+                      "disponible_mes": disponible_mes, "a_capital": a_capital,
                       "parte_libre": mitad[n],
                       "puede_retirar": max(min(disponible_mes, mitad[n] - sacado[n]), 0)})
     return {"filas": filas, "fondo": fondo, "retenido": retenido,
+            "a_capital": sum(f["a_capital"] for f in filas),
             "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
 

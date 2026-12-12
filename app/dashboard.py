@@ -24,7 +24,7 @@ def reparto_en_mano(en_mano):
         {"nombre": "Ganancia de " + c["filas"][0]["nombre"], "valor": ganancias[0], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d1"},
         {"nombre": "Ganancia de " + c["filas"][1]["nombre"], "valor": ganancias[1], "nota": "Lo que puede retirar ahora (ya descontando lo que sacó)", "clase": "d2"},
         {"nombre": "Socios", "valor": socios, "nota": "Capital recuperado y ganancia que les corresponde por sus perfumes", "clase": "socios"},
-        {"nombre": "Capital de Noir", "valor": capital, "nota": "Lo que queda para reinvertir y para gastos del negocio", "clase": "capital"},
+        {"nombre": "Capital de Noir", "valor": capital, "nota": "Reinversión y gastos del negocio, más lo que los dueños no retiraron en meses anteriores", "clase": "capital"},
     ]
     total_positivo = sum(p["valor"] for p in partes if p["valor"] > 0)
     for p in partes:

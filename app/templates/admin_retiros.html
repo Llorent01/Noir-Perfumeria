@@ -8,7 +8,7 @@
     <div>
       <span class="eyebrow">Ganancias</span>
       <h1>Retiros de ganancias</h1>
-      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de este mes, que sale después de asegurar el capital del socio y el de Noir (lotes y créditos ya pagados, y la mitad de Noir en lo de los socios), y nunca más que el dinero que hay en mano: siempre se deja lo de los socios, el fondo de Noir y lo retenido por lotes con deuda. Lo libre se reparte por igual: la mitad para cada dueño. Lo que se retira baja el dinero en mano del dashboard.</p>
+      <p>Aquí queda registrado cuánto ha sacado cada dueño. Solo se puede retirar la ganancia de este mes, que sale después de asegurar el capital del socio y el de Noir (lotes y créditos ya pagados, y la mitad de Noir en lo de los socios), y nunca más que el dinero que hay en mano: siempre se deja lo de los socios, el fondo de Noir y lo retenido por lotes con deuda. Lo libre se reparte por igual: la mitad para cada dueño. Lo que no se retire durante el mes pasa solo a ser capital de Noir. Lo que se retira baja el dinero en mano del dashboard.</p>
     </div>
     <svg class="adm-ripple" viewBox="0 0 300 300" aria-hidden="true">
       <circle cx="150" cy="150" r="60"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="140"/>
@@ -50,7 +50,7 @@
     {% endfor %}
     <div class="adm-table-wrap">
       <table class="adm-table">
-        <thead><tr><th>Dueño</th><th>Ganancia de este mes</th><th>Ya retiró este mes</th><th>Disponible</th><th>Puede retirar ahora</th></tr></thead>
+        <thead><tr><th>Dueño</th><th>Ganancia de este mes</th><th>Ya retiró este mes</th><th>Disponible</th><th>Puede retirar ahora</th><th>Pasó a capital de Noir</th></tr></thead>
         <tbody>
           {% for f in c.filas %}
           <tr>
@@ -59,6 +59,7 @@
             <td class="num">{{ f.retirado_mes|pesos }}</td>
             <td class="num">{{ f.disponible_mes|pesos }}</td>
             <td class="num"><strong>{{ f.puede_retirar|pesos }}</strong></td>
+            <td class="num">{{ f.a_capital|pesos }}</td>
           </tr>
           {% endfor %}
         </tbody>

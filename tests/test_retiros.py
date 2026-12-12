@@ -215,3 +215,23 @@ def test_para_retirar_solo_cuenta_la_ganancia_de_este_mes(admin_cliente, perfume
     db.session.commit()
     f = cuentas()["filas"][0]
     assert (f["retirado_mes"], f["disponible_mes"]) == (0, 25000)
+
+
+def test_lo_que_no_se_retira_en_el_mes_pasa_a_capital_de_noir(admin_cliente, perfume):
+    antes = hoy() - timedelta(days=45)
+    lote = Lote(nombre="Lote viejo", costo=563000, fecha=antes - timedelta(days=30))
+    lote.items = [LotePerfume(perfume_id=perfume.id)]
+    db.session.add(lote)
+    db.session.commit()
+    crear_venta(perfume, total=663000, abonos=(663000,), fecha=antes)
+    pago = crear_gasto(563000, "Pago", "Compra de perfumes", fecha=antes)
+    pago.lote_id = lote.id
+    db.session.commit()
+    c = cuentas()
+    f = c["filas"][0]
+    # la ganancia se liberó hace mes y medio y nadie la retiró: ya no se puede retirar
+    assert (f["ganancia_mes"], f["disponible_mes"], f["puede_retirar"]) == (0, 0, 0)
+    assert (f["a_capital"], c["a_capital"]) == (25000, 50000)
+    retirar(admin_cliente, 1, 1000)
+    assert Retiro.query.count() == 0
+    assert "Pasó a capital de Noir" in admin_cliente.get("/admin/retiros/").get_data(as_text=True)
