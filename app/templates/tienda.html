@@ -8,8 +8,20 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 <link rel="icon" type="image/jpg" href="/static/img/Logo 640px.jpg">
+<script>
+  // La entrada animada solo se ve una vez por sesión y no si la persona pidió menos movimiento
+  try {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("noir_intro")) {
+      document.documentElement.classList.add("con-intro");
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-marca"><img src="/static/img/Logo 640px.png" alt=""><span class="intro-linea"></span></div>
+</div>
 
 {% set base = "" %}
 {% include "_cabecera.html" %}

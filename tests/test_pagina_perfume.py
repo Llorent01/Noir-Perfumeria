@@ -94,3 +94,10 @@ def test_animaciones_noir_presentes():
     assert "@view-transition" in css
     assert "cardEntra" in css and "contadorPulso" in css and "precioCambia" in css
     assert "function pulsoCarrito" in js and "function confirmarBoton" in js
+
+
+def test_entrada_animada_solo_en_el_inicio_y_barra_de_progreso_en_ambas(cliente, perfume):
+    inicio = cliente.get("/").get_data(as_text=True)
+    assert 'id="intro"' in inicio and "noir_intro" in inicio and "progresoScroll" in inicio
+    pagina = cliente.get(f"/perfume/{perfume.id}").get_data(as_text=True)
+    assert 'id="intro"' not in pagina and "progresoScroll" in pagina

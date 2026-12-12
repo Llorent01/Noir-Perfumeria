@@ -59,3 +59,10 @@ def test_dashboard_muestra_anillo_y_perfumes_mas_vendidos(admin_cliente, perfume
     assert [(v["perfume"].nombre, v["unidades"], v["porcentaje"]) for v in lista] == [("9PM", 3, 100.0), ("Hawas Fire", 1, 33.3)]
     html = admin_cliente.get("/admin/").get_data(as_text=True)
     assert "anillo-fondo" in html and "Perfumes más vendidos" in html and "dashboard.js" in html
+
+
+def test_puntos_de_la_mini_grafica():
+    from app.dashboard import puntos_linea
+    assert puntos_linea([0, 50, 100], ancho=100, alto=32) == "0.0,29.0 50.0,16.0 100.0,3.0"
+    assert puntos_linea([5, 5], ancho=10, alto=32) == "0.0,16.0 10.0,16.0"
+    assert puntos_linea([7]) == ""

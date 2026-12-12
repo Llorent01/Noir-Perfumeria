@@ -32,6 +32,19 @@ def reparto_en_mano(en_mano):
     return {"partes": partes, "retenido": c["retenido"], "fondo": c["fondo"]}
 
 
+def puntos_linea(valores, ancho=120, alto=32):
+    """Convierte una lista de valores en los puntos de una línea para las mini-gráficas."""
+    if len(valores) < 2:
+        return ""
+    mayor, menor = max(valores), min(valores)
+    paso = ancho / (len(valores) - 1)
+    puntos = []
+    for i, v in enumerate(valores):
+        y = alto / 2 if mayor == menor else (alto - 3) - (v - menor) * (alto - 6) / (mayor - menor)
+        puntos.append(f"{round(i * paso, 1)},{round(y, 1)}")
+    return " ".join(puntos)
+
+
 @dashboard.route("/")
 @admin_requerido
 def inicio():
@@ -50,6 +63,9 @@ def inicio():
         duenos=nombres_duenos(),
         mi_dueno=dueno_de(current_user),
         meses=visibles,
+        # últimos 6 meses (del más viejo al de hoy) para las mini-gráficas
+        tendencias={campo: puntos_linea([m[campo] for m in reversed(meses[:6])])
+                    for campo in ("vendido", "cobrado", "gastos")},
         lotes=resumen_lotes,
         creditos=resumen_creditos(),
         comparativo=finanzas.comparativo(meses),

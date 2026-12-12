@@ -33,11 +33,13 @@
     <div class="kpi">
       <div class="kpi-label">Gastos</div>
       <div class="kpi-value">{{ r.gastos|pesos }}</div>
+      <svg class="spark" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline pathLength="1" points="{{ tendencias.gastos }}"/></svg>
       <div class="kpi-note">Este mes: {{ r.gastos_mes|pesos }}</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Cobrado</div>
       <div class="kpi-value">{{ r.cobrado|pesos }}</div>
+      <svg class="spark" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline pathLength="1" points="{{ tendencias.cobrado }}"/></svg>
       <div class="kpi-note">Este mes: {{ r.cobrado_mes|pesos }}</div>
     </div>
     <div class="kpi">
@@ -48,6 +50,7 @@
     <div class="kpi">
       <div class="kpi-label">Vendido</div>
       <div class="kpi-value">{{ r.vendido|pesos }}</div>
+      <svg class="spark" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline pathLength="1" points="{{ tendencias.vendido }}"/></svg>
       <div class="kpi-note">{{ r.ventas }} {{ "venta" if r.ventas == 1 else "ventas" }} · este mes: {{ r.vendido_mes|pesos }}</div>
     </div>
   </div>
@@ -237,6 +240,11 @@
             frente al mes anterior ({{ c.anterior|pesos }})
           {% endif %}
         </div>
+        {% if c.titulo != "Gastos" and c.anterior > 0 %}
+        {% set avance = [(c.actual * 100 / c.anterior)|round|int, 100]|min %}
+        <div class="meta-barra" aria-hidden="true"><span style="width: {{ avance }}%"></span></div>
+        <div class="comp-nota">{% if c.actual >= c.anterior %}Ya superaste lo del mes pasado{% else %}Llevas el {{ avance }}% de lo del mes pasado{% endif %}</div>
+        {% endif %}
       </div>
       {% endfor %}
     </div>

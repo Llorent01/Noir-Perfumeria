@@ -893,7 +893,44 @@ function init(){
   });
 }
 
+// Entrada animada: espera a que el catálogo cargue (y a que se alcance a ver la marca) antes de abrir la tienda
+const introInicio = Date.now();
+let introTerminada = false;
+function terminarIntro(){
+  const html = document.documentElement;
+  if (introTerminada || !html.classList.contains("con-intro")) return;
+  introTerminada = true;
+  const falta = Math.max(1300 - (Date.now() - introInicio), 0);
+  setTimeout(() => {
+    try { sessionStorage.setItem("noir_intro", "1"); } catch (e) {}
+    const intro = $("#intro");
+    intro.classList.add("sale");
+    html.classList.add("intro-fin"); // aquí arranca la entrada del texto principal
+    setTimeout(() => { html.classList.remove("con-intro"); intro.remove(); }, 800);
+  }, falta);
+}
+
+// Línea dorada arriba que avanza con el scroll; el header se afina al bajar
+function initProgresoScroll(){
+  const barra = $("#progresoScroll");
+  const cabecera = $(".site-header");
+  if (!barra) return;
+  let esperando = false;
+  function actualizar(){
+    esperando = false;
+    const alto = document.documentElement.scrollHeight - innerHeight;
+    barra.style.transform = "scaleX(" + (alto > 0 ? Math.min(scrollY / alto, 1) : 0) + ")";
+    if (cabecera) cabecera.classList.toggle("scrolled", scrollY > 24);
+  }
+  addEventListener("scroll", () => {
+    if (!esperando) { esperando = true; requestAnimationFrame(actualizar); }
+  }, { passive: true });
+  actualizar();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initProgresoScroll();
+  setTimeout(terminarIntro, 4000); // por si algo tarda demasiado, la tienda se abre igual
   Promise.all([
     fetch("/api/perfumes").then(res => res.json()),
     fetch("/api/promos").then(res => res.json()).catch(() => [])
@@ -904,8 +941,10 @@ document.addEventListener("DOMContentLoaded", () => {
       cargarCarrito();
       if (document.body.dataset.pagina === "perfume") initPaginaPerfume();
       else init();
+      terminarIntro();
     })
     .catch(() => {
+      terminarIntro();
       if (!catalogGrid) return;
       catalogGrid.innerHTML = '<p class="empty-state">No se pudo cargar el catálogo. Revisa que la base de datos esté encendida</p>';
     });
