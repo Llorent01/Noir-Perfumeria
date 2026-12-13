@@ -192,6 +192,61 @@ function variantList(p){
   return list;
 }
 
+/* ============================================================
+   FAVORITOS (se guardan en este navegador)
+   ============================================================ */
+function leerFavoritos(){
+  try { return JSON.parse(localStorage.getItem("noir_favoritos") || "[]"); }
+  catch (e) { return []; }
+}
+
+function esFavorito(id){ return leerFavoritos().includes(id); }
+
+function cambiarFavorito(id){
+  let lista = leerFavoritos();
+  lista = lista.includes(id) ? lista.filter(x => x !== id) : lista.concat(id);
+  try { localStorage.setItem("noir_favoritos", JSON.stringify(lista)); } catch (e) {}
+  return lista.includes(id);
+}
+
+function favBtnHTML(id){
+  const activo = esFavorito(id);
+  return `<button type="button" class="fav-btn ${activo ? "activo" : ""}" data-id="${id}" aria-pressed="${activo}" aria-label="${activo ? "Quitar de favoritos" : "Guardar en favoritos"}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+  </button>`;
+}
+
+// pinta todos los corazones de ese perfume (card, ficha, etc.)
+function pintarFavorito(id, activo){
+  document.querySelectorAll(`.fav-btn[data-id="${id}"]`).forEach(b => {
+    b.classList.toggle("activo", activo);
+    b.setAttribute("aria-pressed", activo);
+    b.setAttribute("aria-label", activo ? "Quitar de favoritos" : "Guardar en favoritos");
+  });
+}
+
+function alTocarFavorito(btn){
+  const id = Number(btn.dataset.id);
+  const activo = cambiarFavorito(id);
+  pintarFavorito(id, activo);
+  if (activo) showToast("Guardado en tus favoritos");
+  if (typeof favoritosOnly !== "undefined" && favoritosOnly && !activo && $("#catalogGrid")) applyFilters();
+}
+
+function attachFavEvents(scopeEl){
+  scopeEl.querySelectorAll(".fav-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      alTocarFavorito(btn);
+    });
+  });
+}
+
+// mensaje de WhatsApp para pedir que les avisen cuando vuelva un agotado
+function avisameLink(p){
+  return waLink(`Hola, quiero que me avisen cuando vuelva ${p.name} (${p.brand})`);
+}
+
 function decantCard(p, mode){
   // mode: 'full' -> add to cart + whatsapp buttons (featured / bestsellers)
   // mode: 'catalog' -> "Ver fragancia" button
@@ -205,7 +260,8 @@ function decantCard(p, mode){
   const badges = `<div class="card-badges">
     ${p.bestSeller ? `<span class="card-badge">Más vendido</span>` : ""}
     ${!inStock ? `<span class="card-badge badge-outline">Agotado</span>` : ""}
-  </div>`;
+  </div>
+  ${favBtnHTML(p.id)}`;
 
   const actions = mode === "full"
     ? `<div class="card-actions">
@@ -216,6 +272,9 @@ function decantCard(p, mode){
          </a>
        </div>`
     : `<div class="card-actions">
+         ${inStock
+           ? `<button type="button" class="btn btn-primary btn-sm btn-block add-cart-btn" data-id="${p.id}">Agregar al carrito</button>`
+           : `<a class="btn btn-whatsapp btn-sm btn-block avisame-btn" data-id="${p.id}" href="${avisameLink(p)}" target="_blank" rel="noopener">Avísame cuando vuelva</a>`}
          <button type="button" class="btn btn-outline btn-sm btn-block view-btn" data-id="${p.id}">Ver fragancia</button>
        </div>`;
 
@@ -280,6 +339,7 @@ function populateFilters(){
    ============================================================ */
 let bestsellerOnly = false;
 let stockOnly = false;
+let favoritosOnly = false;
 
 function applyFilters(){
   const brand = $("#filterBrand").value;
@@ -294,6 +354,7 @@ function applyFilters(){
     if (family && claveFamilia(p.family) !== family) return false;
     if (bestsellerOnly && !p.bestSeller) return false;
     if (stockOnly && !isEffectivelyInStock(p)) return false;
+    if (favoritosOnly && !esFavorito(p.id)) return false;
     if (query && !(p.name.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query))) return false;
     if (priceRange){
       const [min, max] = priceRange.split("-").map(Number);
@@ -301,6 +362,13 @@ function applyFilters(){
     }
     return true;
   });
+
+  const orden = $("#filterSort").value;
+  const precioBase = p => p.price5 != null ? p.price5 : p.full100;
+  if (orden === "nuevos") list.sort((a, b) => b.id - a.id);
+  if (orden === "menor") list.sort((a, b) => precioBase(a) - precioBase(b));
+  if (orden === "mayor") list.sort((a, b) => precioBase(b) - precioBase(a));
+  if (orden === "nombre") list.sort((a, b) => a.name.localeCompare(b.name, "es"));
 
   renderCatalog(list);
   attachCatalogCardEvents();
@@ -597,6 +665,10 @@ function attachAllCardEvents(scopeEl){
   attachSizeBoxEvents(scopeEl);
   attachAddCartEvents(scopeEl);
   attachViewEvents(scopeEl);
+  attachFavEvents(scopeEl);
+  scopeEl.querySelectorAll(".avisame-btn").forEach(a => {
+    a.addEventListener("click", (e) => e.stopPropagation());
+  });
 }
 
 function attachCatalogCardEvents(){ attachAllCardEvents(catalogGrid); }
@@ -851,13 +923,18 @@ function init(){
   attachAllCardEvents(catalogGrid);
 
   // Filters
-  ["filterBrand","filterGender","filterFamily","filterPrice"].forEach(id => {
+  ["filterBrand","filterGender","filterFamily","filterPrice","filterSort"].forEach(id => {
     $("#" + id).addEventListener("change", applyFilters);
   });
   $("#catalogSearch").addEventListener("input", applyFilters);
   $("#filterBestseller").addEventListener("click", (e) => {
     bestsellerOnly = !bestsellerOnly;
     e.target.classList.toggle("active", bestsellerOnly);
+    applyFilters();
+  });
+  $("#filterFavoritos").addEventListener("click", (e) => {
+    favoritosOnly = !favoritosOnly;
+    e.currentTarget.classList.toggle("active", favoritosOnly);
     applyFilters();
   });
   $("#filterStock").addEventListener("click", (e) => {

@@ -19,6 +19,9 @@ function initPaginaPerfume(){
   initWhatsappLinks();
   initNav();
 
+  $("#ppFavLugar").innerHTML = favBtnHTML(p.id);
+  attachFavEvents($("#ppFavLugar"));
+
   $("#cartToggle").addEventListener("click", openCart);
   $("#cartClose").addEventListener("click", closeCart);
   $("#accountToggle").addEventListener("click", () => { location.href = "/cuenta"; });
@@ -80,8 +83,8 @@ function pintarCompra(p, animarPrecio){
         ${hayStock ? "Añadir al carrito — " + fmt(precio * cantidadPagina) : "Agotado"}
       </button>
     </div>
-    <a class="btn btn-whatsapp btn-block pp-wa" id="ppWa" target="_blank" rel="noopener" ${hayStock ? "" : "aria-disabled='true'"}>
-      <img src="/static/assets/whatsapp.svg" alt="" aria-hidden="true"> Comprar por WhatsApp
+    <a class="btn btn-whatsapp btn-block pp-wa" id="ppWa" target="_blank" rel="noopener">
+      <img src="/static/assets/whatsapp.svg" alt="" aria-hidden="true"> ${hayStock ? "Comprar por WhatsApp" : "Avísame cuando vuelva"}
     </a>`;
 
   $$("#ppCompra .pp-tam").forEach(b => b.addEventListener("click", () => {
@@ -101,6 +104,8 @@ function pintarCompra(p, animarPrecio){
     const presentacion = esFrasco ? `${mlDe(p, tamanoPagina)} ML (frasco completo)` : `${tamanoPagina} ML (decant)`;
     const msg = `Hola, quiero realizar este pedido:\n\nPerfume: ${p.name}\nPresentación: ${presentacion}\nCantidad: ${cantidadPagina}\nPrecio: ${fmt(precio * cantidadPagina)}`;
     $("#ppWa").href = waLink(msg);
+  } else {
+    $("#ppWa").href = avisameLink(p);
   }
 }
 

@@ -101,3 +101,23 @@ def test_entrada_animada_solo_en_el_inicio_y_barra_de_progreso_en_ambas(cliente,
     assert 'id="intro"' in inicio and "noir_intro" in inicio and "progresoScroll" in inicio
     pagina = cliente.get(f"/perfume/{perfume.id}").get_data(as_text=True)
     assert 'id="intro"' not in pagina and "progresoScroll" in pagina
+
+
+def test_tienda_tiene_orden_y_favoritos(cliente):
+    inicio = cliente.get("/").get_data(as_text=True)
+    assert 'id="filterSort"' in inicio and 'id="filterFavoritos"' in inicio
+
+
+def test_ficha_tiene_lugar_para_el_corazon(cliente, perfume):
+    pagina = cliente.get(f"/perfume/{perfume.id}").get_data(as_text=True)
+    assert 'id="ppFavLugar"' in pagina
+
+
+def test_codigo_de_favoritos_agregar_y_avisame_presentes():
+    import os
+    carpeta = os.path.join(os.path.dirname(__file__), "..", "public", "static")
+    js = open(os.path.join(carpeta, "script.js"), encoding="utf-8").read()
+    perfil = open(os.path.join(carpeta, "perfume.js"), encoding="utf-8").read()
+    assert "noir_favoritos" in js and "function avisameLink" in js
+    assert 'class="btn btn-primary btn-sm btn-block add-cart-btn"' in js
+    assert "avisameLink(p)" in perfil

@@ -178,8 +178,16 @@
         <option value="30000-50000">$30.000 – $50.000</option>
         <option value="50000-999999999">Más de $50.000</option>
       </select>
+      <select class="filter-select" id="filterSort" aria-label="Ordenar">
+        <option value="">Ordenar: recomendado</option>
+        <option value="nuevos">Novedades</option>
+        <option value="menor">Precio: menor a mayor</option>
+        <option value="mayor">Precio: mayor a menor</option>
+        <option value="nombre">Nombre A–Z</option>
+      </select>
       <button class="filter-toggle" id="filterBestseller" type="button">Más vendidos</button>
       <button class="filter-toggle" id="filterStock" type="button">Solo disponibles</button>
+      <button class="filter-toggle" id="filterFavoritos" type="button">Mis favoritos</button>
       <span class="filters-count" id="filtersCount"></span>
 
       <div class="filter-search">

@@ -30,7 +30,10 @@
 
       <div class="pp-info">
         <span class="pp-marca">{{ p.marca }}<i></i>{{ p.familia }}</span>
-        <h1 class="pp-nombre">{{ p.nombre }}</h1>
+        <div class="pp-titulo">
+          <h1 class="pp-nombre">{{ p.nombre }}</h1>
+          <span id="ppFavLugar"></span>
+        </div>
 
         <a class="pp-estrellas" href="#resenas">
           <span class="estrellas-fila" aria-hidden="true">{% for i in range(1, 6) %}<span class="estrella {{ 'llena' if i <= promedio|round(0, 'common') }}">★</span>{% endfor %}</span>
