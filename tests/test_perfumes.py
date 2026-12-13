@@ -154,3 +154,26 @@ def test_perfume_se_guarda_sin_tipo_de_fragancia(app, admin_cliente):
 
 def test_formulario_ya_no_pide_tipo_de_fragancia(admin_cliente):
     assert b"familia_tag" not in admin_cliente.get("/admin/perfume/nuevo").data
+
+
+def test_datos_extra_se_guardan_y_salen_en_la_ficha(admin_cliente, cliente):
+    r = enviar(admin_cliente, "/admin/perfume/nuevo", anio="2019", pais="Emiratos Árabes", clima="Noches frescas")
+    assert r.status_code == 302
+    p = Perfume.query.filter_by(nombre="Nuevo").first()
+    assert (p.anio, p.pais, p.clima) == (2019, "Emiratos Árabes", "Noches frescas")
+    pagina = cliente.get(f"/perfume/{p.id}").get_data(as_text=True)
+    assert "2019" in pagina and "Emiratos" in pagina and "Noches frescas" in pagina
+
+
+def test_datos_extra_son_opcionales_y_no_salen_vacios(admin_cliente, cliente):
+    enviar(admin_cliente, "/admin/perfume/nuevo")
+    p = Perfume.query.filter_by(nombre="Nuevo").first()
+    assert p.anio is None and p.pais is None and p.clima is None
+    pagina = cliente.get(f"/perfume/{p.id}").get_data(as_text=True)
+    assert "<dt>Año</dt>" not in pagina and "<dt>País</dt>" not in pagina and "<dt>Clima</dt>" not in pagina
+
+
+def test_anio_invalido_da_error(admin_cliente):
+    r = enviar(admin_cliente, "/admin/perfume/nuevo", anio="abc")
+    assert r.status_code == 200 and "año de lanzamiento" in r.get_data(as_text=True)
+    assert Perfume.query.filter_by(nombre="Nuevo").first() is None

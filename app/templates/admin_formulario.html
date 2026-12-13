@@ -59,6 +59,19 @@
               </datalist>
               <p class="adm-hint">Es la que usa el filtro de la tienda. Escríbela igual en todos los perfumes de la misma familia.</p>
             </div>
+            <div class="field">
+              <label for="anio">Año de lanzamiento (opcional)</label>
+              <input type="number" id="anio" name="anio" min="1900" max="2100" step="1" value="{{ d.anio }}" placeholder="2019">
+            </div>
+            <div class="field">
+              <label for="pais">País de origen (opcional)</label>
+              <input type="text" id="pais" name="pais" maxlength="40" value="{{ d.pais }}" placeholder="Emiratos Árabes">
+            </div>
+            <div class="field full">
+              <label for="clima">Clima sugerido (opcional)</label>
+              <input type="text" id="clima" name="clima" maxlength="60" value="{{ d.clima }}" placeholder="Noches y clima fresco">
+              <p class="adm-hint">Si lo dejas vacío, ese dato no sale en la ficha del perfume.</p>
+            </div>
             <div class="field full">
               <label for="notas_salida">Notas de salida</label>
               <input type="text" id="notas_salida" name="notas_salida" maxlength="400" value="{{ d.notas_salida }}" placeholder="manzana, lavanda, bergamota">

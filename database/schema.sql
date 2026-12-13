@@ -51,6 +51,9 @@ CREATE TABLE IF NOT EXISTS `perfumes` (
   `precio_oferta` int(11) DEFAULT NULL,
   `etiqueta_oferta` varchar(40) DEFAULT NULL,
   `tipo` varchar(12) NOT NULL DEFAULT 'arabe',
+  `anio` smallint(6) DEFAULT NULL,
+  `pais` varchar(40) DEFAULT NULL,
+  `clima` varchar(60) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `socio_id` (`socio_id`),
   CONSTRAINT `perfumes_ibfk_1` FOREIGN KEY (`socio_id`) REFERENCES `socio` (`id`) ON DELETE SET NULL

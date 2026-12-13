@@ -64,6 +64,9 @@
           <div class="pp-dato">{{ icono("genero") }}<dt>Género</dt><dd>{{ p.genero }}</dd></div>
           <div class="pp-dato">{{ icono("tipo") }}<dt>Categoría</dt><dd>{{ tipos[p.tipo] }}</dd></div>
           <div class="pp-dato">{{ icono("familia") }}<dt>Familia</dt><dd>{{ p.familia }}</dd></div>
+          {% if p.anio %}<div class="pp-dato">{{ icono("anio") }}<dt>Año</dt><dd>{{ p.anio }}</dd></div>{% endif %}
+          {% if p.pais %}<div class="pp-dato">{{ icono("pais") }}<dt>País</dt><dd>{{ p.pais }}</dd></div>{% endif %}
+          {% if p.clima %}<div class="pp-dato">{{ icono("clima") }}<dt>Clima</dt><dd>{{ p.clima }}</dd></div>{% endif %}
         </dl>
 
         {% set niveles = [("salida", "Notas de salida", "Lo primero que se huele"), ("corazon", "Notas de corazón", "El carácter del perfume"), ("base", "Notas de base", "Lo que queda en la piel")] %}

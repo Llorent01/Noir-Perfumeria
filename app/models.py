@@ -43,6 +43,10 @@ class Perfume(db.Model):
     etiqueta_oferta = db.Column(db.String(40))
     # arabe o disenador: sirve para las promociones de decants
     tipo = db.Column(db.String(12), nullable=False, default="arabe")
+    # Datos extra que se muestran en la ficha: año de lanzamiento, país y clima sugerido
+    anio = db.Column(db.SmallInteger)
+    pais = db.Column(db.String(40))
+    clima = db.Column(db.String(60))
 
     tamanos = db.relationship("Tamano", backref="perfume", cascade="all, delete-orphan")
     socio = db.relationship("Socio")

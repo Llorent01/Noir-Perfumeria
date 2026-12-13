@@ -92,14 +92,15 @@ def formulario(id=0):
     d = {"nombre": "", "marca": "", "genero": "Hombre", "familia": "",
          "notas": "", "descripcion": "", "imagen": "", "mas_vendido": 0, "disponible": 1,
          "socio_id": "", "ml_frasco": "100", "notas_salida": "", "notas_corazon": "", "notas_base": "",
-         "precio_oferta": "", "etiqueta_oferta": "", "tipo": "arabe"}
+         "precio_oferta": "", "etiqueta_oferta": "", "tipo": "arabe",
+         "anio": "", "pais": "", "clima": ""}
     for ml in TAMANOS:
         d["precio" + str(ml)] = ""
 
     if perfume:
         for campo in ["nombre", "marca", "genero", "familia", "notas",
                       "descripcion", "imagen", "mas_vendido", "disponible", "socio_id",
-                      "precio_oferta", "etiqueta_oferta", "tipo"]:
+                      "precio_oferta", "etiqueta_oferta", "tipo", "anio", "pais", "clima"]:
             d[campo] = getattr(perfume, campo) or ""
         for nivel in NIVELES:
             d["notas_" + nivel] = texto_de_nivel(perfume, nivel)
@@ -131,6 +132,9 @@ def formulario(id=0):
         d["ml_frasco"] = request.form.get("ml_frasco", "100").strip() or "100"
         d["precio_oferta"] = request.form.get("precio_oferta", "").strip()
         d["etiqueta_oferta"] = request.form.get("etiqueta_oferta", "").strip()
+        d["anio"] = request.form.get("anio", "").strip()
+        d["pais"] = request.form.get("pais", "").strip()
+        d["clima"] = request.form.get("clima", "").strip()
 
         for nivel in NIVELES:
             piramide[nivel], mal = leer_lista(d["notas_" + nivel])
@@ -145,6 +149,10 @@ def formulario(id=0):
             error = "Elige un género válido."
         elif d["tipo"] not in TIPOS_PERFUME:
             error = "Elige si el perfume es árabe o de diseñador."
+        elif d["anio"] != "" and not (d["anio"].isdigit() and 1900 <= int(d["anio"]) <= 2100):
+            error = "El año de lanzamiento debe ser un número entre 1900 y 2100, o quedar vacío."
+        elif len(d["pais"]) > 40 or len(d["clima"]) > 60:
+            error = "El país puede tener máximo 40 letras y el clima máximo 60."
         elif d["socio_id"] != "" and not (str(d["socio_id"]).isdigit() and db.session.get(Socio, int(d["socio_id"]))):
             error = "Elige un socio válido."
         elif not precio_valido(str(d["precio5"])) or not precio_valido(str(d["precio10"])):
@@ -199,6 +207,9 @@ def formulario(id=0):
                 perfume.marca = d["marca"]
                 perfume.genero = d["genero"]
                 perfume.tipo = d["tipo"]
+                perfume.anio = int(d["anio"]) if str(d["anio"]) != "" else None
+                perfume.pais = d["pais"] or None
+                perfume.clima = d["clima"] or None
                 perfume.familia = d["familia"]
                 perfume.familia_tag = d["familia"][:40]  # la columna vieja ya no se usa; se llena igual para no cambiar la base de datos
                 perfume.notas = d["notas"]
