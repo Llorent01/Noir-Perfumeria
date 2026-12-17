@@ -1,0 +1,43 @@
+{# Cuenta clara del dinero en mano, paso a paso. Usa "c", que viene de retiros.cuentas() #}
+<div class="desglose">
+  <div class="desglose-fila inicio">
+    <span class="desglose-nombre">Dinero en mano<small>Cobrado − gastos − retiros</small></span>
+    <span class="desglose-valor">{{ c.en_mano|pesos }}</span>
+  </div>
+  <div class="desglose-fila resta">
+    <span class="desglose-nombre">Se debe a los socios<small>Su capital y su ganancia</small></span>
+    <span class="desglose-valor">− {{ c.socios|pesos }}</span>
+  </div>
+  <div class="desglose-fila resta">
+    <span class="desglose-nombre">Fondo de Noir<small>Capital recuperado de lotes y créditos ya pagados, para reinvertir</small></span>
+    <span class="desglose-valor">− {{ c.fondo|pesos }}</span>
+  </div>
+  <div class="desglose-fila resta">
+    <span class="desglose-nombre">Retenido<small>De lotes y créditos que todavía no están pagados</small></span>
+    <span class="desglose-valor">− {{ c.retenido|pesos }}</span>
+  </div>
+  <div class="desglose-fila total {{ 'cero' if c.libre == 0 }}">
+    <span class="desglose-nombre">Libre para retirar<small>Se reparte por igual entre los dos dueños</small></span>
+    <span class="desglose-valor">{{ c.libre|pesos }}</span>
+  </div>
+</div>
+
+{% set faltan = c.reservado - c.en_mano %}
+<p class="desglose-frase">
+  {% if c.libre > 0 %}
+    Hay {{ c.libre|pesos }} libres. Cada dueño puede retirar hasta lo que dice su fila, sin pasarse de su ganancia del mes.
+  {% else %}
+    Todavía no hay dinero libre: faltan {{ (faltan if faltan > 0 else 0)|pesos }} para cubrir lo que está reservado.
+    {% if c.por_cobrar > 0 %}Tienes {{ c.por_cobrar|pesos }} por cobrar; a medida que entre ese dinero se va liberando.{% endif %}
+  {% endif %}
+</p>
+
+<div class="desglose-duenos">
+  {% for f in c.filas %}
+  <div class="desglose-dueno">
+    <strong>{{ f.nombre }}</strong>
+    <span>Ganancia de este mes: <b>{{ f.disponible_mes|pesos }}</b></span>
+    <span>Puede retirar ahora: <b>{{ f.puede_retirar|pesos }}</b></span>
+  </div>
+  {% endfor %}
+</div>

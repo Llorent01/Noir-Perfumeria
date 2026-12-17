@@ -249,3 +249,9 @@ def test_aviso_cierre_calcula_el_ultimo_dia_del_mes(app):
         a = aviso_cierre(cuentas())
         assert a["limite"].split(" de ")[0] in ("28", "29", "30", "31")
         assert a["siguiente"].startswith("1 de ")
+
+
+def test_cuenta_clara_en_retiros_y_dashboard(admin_cliente):
+    for ruta in ("/admin/retiros/", "/admin/"):
+        texto = admin_cliente.get(ruta).get_data(as_text=True)
+        assert "Se debe a los socios" in texto and "Libre para retirar" in texto and "desglose-frase" in texto

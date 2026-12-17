@@ -73,7 +73,8 @@ def cuentas():
 
     # Solo se puede retirar de la plata que de verdad hay en mano, dejando aparte
     # lo de los socios, el fondo de Noir y lo retenido por lotes con deuda
-    en_mano = resumen_dinero()["en_mano"]
+    resumen_mano = resumen_dinero()
+    en_mano = resumen_mano["en_mano"]
     reservado = de_los_socios + fondo + retenido
     libre = max(en_mano - reservado, 0)
     # Lo libre se reparte por igual entre los dos dueños. Se cuenta también lo que ya
@@ -109,7 +110,7 @@ def cuentas():
                       "puede_retirar": max(min(disponible_mes, mitad[n] - sacado[n]), 0)})
     return {"filas": filas, "fondo": fondo, "retenido": retenido,
             "a_capital": sum(f["a_capital"] for f in filas),
-            "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
+            "en_mano": en_mano, "por_cobrar": resumen_mano["por_cobrar"], "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",

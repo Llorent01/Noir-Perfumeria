@@ -59,7 +59,7 @@ def inicio():
         "admin_dashboard.html",
         r=resumen,
         aviso=aviso_cierre(cuentas()),
-        reparto=reparto_en_mano(resumen["en_mano"]),
+        c=cuentas(),
         ganancias_mes=ganancias_por_mes(solo_actual=True),
         duenos=nombres_duenos(),
         mi_dueno=dueno_de(current_user),

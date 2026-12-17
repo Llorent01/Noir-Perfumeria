@@ -1694,3 +1694,33 @@ a.nota-mini{ display: block; text-decoration: none; }
 @media (max-width:640px){ .aviso-cierre{ flex-wrap:wrap; } }
 
 button.enviando{ opacity:.55; pointer-events:none; }
+
+/* ============================================================
+   Cuenta clara del dinero en mano (dashboard y retiros)
+   ============================================================ */
+.desglose{ border:1px solid var(--line); background: var(--surface); }
+.desglose-fila{
+  display:flex; justify-content:space-between; align-items:center; gap:1rem;
+  padding: .95rem 1.3rem; border-bottom:1px solid var(--line);
+}
+.desglose-fila:last-child{ border-bottom:0; }
+.desglose-nombre{ display:flex; flex-direction:column; gap:.2rem; color: var(--cream); font-size:.9rem; }
+.desglose-nombre small{ color: var(--muted); font-size:.74rem; }
+.desglose-valor{ font-family: var(--font-display); font-size:1.5rem; color: var(--cream); white-space:nowrap; }
+.desglose-fila.resta .desglose-valor{ color: var(--muted); font-size:1.25rem; }
+.desglose-fila.total{ background: rgba(182,144,92,.08); border-top:1px solid var(--accent); }
+.desglose-fila.total .desglose-valor{ color: var(--accent); font-size:1.8rem; }
+.desglose-fila.total.cero .desglose-valor{ color: var(--muted); }
+.desglose-frase{ margin: 1rem 0 0; font-size:.88rem; color: var(--bone); line-height:1.6; }
+.desglose-duenos{ display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-top:1rem; }
+.desglose-dueno{
+  display:flex; flex-direction:column; gap:.25rem;
+  border:1px solid var(--line); padding: .9rem 1.1rem; font-size:.82rem; color: var(--muted);
+}
+.desglose-dueno strong{ color: var(--cream); font-weight:500; font-size:.95rem; }
+.desglose-dueno b{ color: var(--cream); font-weight:500; }
+@media (max-width:640px){
+  .desglose-duenos{ grid-template-columns: 1fr; }
+  .desglose-valor{ font-size:1.2rem; }
+  .desglose-fila.total .desglose-valor{ font-size:1.4rem; }
+}
