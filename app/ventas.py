@@ -4,7 +4,7 @@ from app.seguridad import token_csrf, token_valido
 from flask_login import current_user
 from app.auth import admin_requerido, admin_o_socio
 from app.database import db
-from app.models import Perfume, Pedido, DetallePedido, Abono
+from app.models import Perfume, Pedido, DetallePedido, Abono, Promo
 from app.inventario import devolver_stock
 from app.utilidades import leer_fecha, hoy, ahora
 from datetime import datetime, timedelta
@@ -36,6 +36,20 @@ def precios_por_perfume():
     for p in Perfume.query.all():
         mapa[p.id] = {str(t.ml): t.precio for t in p.tamanos}
     return mapa
+
+
+def tipos_por_perfume():
+    # {id_perfume: "arabe" o "disenador"} para saber qué promociones aplican
+    return {p.id: p.tipo for p in Perfume.query.all()}
+
+
+def promos_activas():
+    # Las mismas promociones que ve el cliente en la tienda
+    lista = []
+    for promo in Promo.query.filter_by(activa=1).order_by(Promo.id).all():
+        lista.append({"nombre": promo.nombre, "ml": promo.ml, "precio": promo.precio,
+                      "reglas": [{"tipo": r.tipo, "cantidad": r.cantidad} for r in promo.reglas]})
+    return lista
 
 
 def frascos_por_perfume():
@@ -263,7 +277,8 @@ def nueva():
 
     perfumes = Perfume.query.order_by(Perfume.nombre).all()
     return render_template("admin_venta_form.html", d=d, error=error, perfumes=perfumes, vacia=linea_vacia(),
-                           precios=precios_por_perfume(), frascos=frascos_por_perfume(), token=token_csrf())
+                           precios=precios_por_perfume(), frascos=frascos_por_perfume(),
+                           tipos=tipos_por_perfume(), promos=promos_activas(), token=token_csrf())
 
 
 def mostrar_detalle(pedido, error="", mensaje=""):

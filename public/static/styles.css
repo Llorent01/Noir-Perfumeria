@@ -1724,3 +1724,10 @@ button.enviando{ opacity:.55; pointer-events:none; }
   .desglose-valor{ font-size:1.2rem; }
   .desglose-fila.total .desglose-valor{ font-size:1.4rem; }
 }
+
+.adm-promo{
+  margin: 1rem 0 0; padding: .8rem 1rem; font-size:.85rem; color: var(--cream);
+  border:1px solid var(--accent); border-left-width:2px; background: rgba(182,144,92,.08);
+  display:flex; flex-wrap:wrap; align-items:center; gap:.6rem;
+}
+.adm-promo[hidden]{ display:none; }

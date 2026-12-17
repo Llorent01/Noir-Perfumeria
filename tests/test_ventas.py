@@ -183,3 +183,16 @@ def test_venta_parecida_pero_con_otro_cliente_si_se_guarda(admin_cliente, perfum
     admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
     admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, cliente="Otra persona"))
     assert Pedido.query.count() == 2
+
+
+def test_formulario_de_venta_trae_las_promociones_activas(admin_cliente, perfume):
+    from app.models import Promo, PromoRegla
+    activa = Promo(nombre="3 árabes de 5 ML", ml=5, precio=65000, activa=1)
+    activa.reglas.append(PromoRegla(tipo="arabe", cantidad=3))
+    apagada = Promo(nombre="Promo apagada", ml=10, precio=90000, activa=0)
+    apagada.reglas.append(PromoRegla(tipo="arabe", cantidad=2))
+    db.session.add_all([activa, apagada])
+    db.session.commit()
+    html = admin_cliente.get("/admin/ventas/nueva").get_data(as_text=True)
+    assert "3 árabes de 5 ML" in html and "Promo apagada" not in html
+    assert "calcularPromosVenta" in html and "textoPromo" in html

@@ -89,11 +89,12 @@
 
     <section class="adm-card">
       <h2>Decants de la venta</h2>
-      <p class="adm-hint">Si es una promoción (por ejemplo 3 decants de 5 ML), agrega una línea por cada perfume y abajo escribe el precio de la promoción. El precio de lista de cada línea solo sirve para repartir la venta entre los perfumes.</p>
+      <p class="adm-hint">Agrega una línea por cada perfume. Si los decants completan una promoción activa (por ejemplo 3 árabes de 5 ML), el precio de la promoción se aplica solo. Puedes cambiar el precio abajo si hace falta.</p>
       <div id="lineas">
         {% for l in d.lineas %}{{ linea(l, loop.index) }}{% endfor %}
       </div>
       <button type="button" class="btn btn-outline" id="agregarLinea">+ Agregar otro decant</button>
+      <p class="adm-promo" id="textoPromo" hidden></p>
     </section>
     <template id="plantillaLinea">{{ linea(vacia, 0) }}</template>
 
@@ -156,6 +157,9 @@
 <script>
 var precios = {{ precios|tojson }};
 var frascos = {{ frascos|tojson }};
+var tipos = {{ tipos|tojson }};
+var promosActivas = {{ promos|tojson }};
+var ahorroPromo = 0;
 var subtotalTocado = {{ "true" if d.subtotal else "false" }};
 var abonoTocado = {{ "true" if d.abono else "false" }};
 
@@ -214,6 +218,57 @@ function calcularDescuento(subtotal) {
   return 0;
 }
 
+// Cada decant (5, 10, 15 o 20 ML) cuenta como una unidad. Se arman los combos más grandes
+// primero y lo que sobra queda a precio normal. Es la misma cuenta que hace la tienda.
+function calcularPromosVenta() {
+  var unidades = [];
+  filas().forEach(function (fila) {
+    var perfume = campoDe(fila, "perfume_id").value;
+    var pres = campoDe(fila, "presentacion").value;
+    var cantidad = Number(campoDe(fila, "cantidad").value) || 0;
+    var totalLinea = Number(campoDe(fila, "precio_linea").value) || 0;
+    if (!tipos[perfume] || pres === "frasco" || pres === "personalizada" || cantidad < 1 || totalLinea < 1) { return; }
+    for (var i = 0; i < cantidad; i++) {
+      unidades.push({ ml: Number(pres), tipo: tipos[perfume], precio: totalLinea / cantidad, usada: false });
+    }
+  });
+  unidades.sort(function (a, b) { return b.precio - a.precio; });
+
+  var ordenadas = promosActivas.slice().sort(function (a, b) {
+    var suma = function (p) { return p.reglas.reduce(function (s, r) { return s + r.cantidad; }, 0); };
+    return suma(b) - suma(a);
+  });
+
+  var combos = [];
+  var descuento = 0;
+  ordenadas.forEach(function (promo) {
+    var veces = 0;
+    var ahorro = 0;
+    while (true) {
+      var tomadas = [];
+      var completo = true;
+      promo.reglas.forEach(function (r) {
+        var libres = unidades.filter(function (u) {
+          return !u.usada && u.ml === promo.ml && u.tipo === r.tipo && tomadas.indexOf(u) === -1;
+        });
+        if (libres.length < r.cantidad) { completo = false; return; }
+        libres.slice(0, r.cantidad).forEach(function (u) { tomadas.push(u); });
+      });
+      if (!completo) { break; }
+      var normal = tomadas.reduce(function (s, u) { return s + u.precio; }, 0);
+      if (normal <= promo.precio) { break; }
+      tomadas.forEach(function (u) { u.usada = true; });
+      veces++;
+      ahorro += normal - promo.precio;
+    }
+    if (veces > 0) {
+      combos.push({ nombre: promo.nombre, veces: veces, precio: promo.precio, ml: promo.ml });
+      descuento += ahorro;
+    }
+  });
+  return { combos: combos, descuento: Math.round(descuento) };
+}
+
 function actualizarFila(fila) {
   var perfume = campoDe(fila, "perfume_id");
   var pres = campoDe(fila, "presentacion");
@@ -263,10 +318,14 @@ function actualizar() {
   }
   document.getElementById("atajos").hidden = campoTipo.value !== "porcentaje";
 
-  // El subtotal sugerido es la suma de las líneas; para una promoción se escribe el precio de la promo
+  // El subtotal sugerido es la suma de las líneas menos las promociones que se completan
+  var promo = calcularPromosVenta();
+  ahorroPromo = promo.descuento;
+  var sugerido = sumaLista - promo.descuento;
   if (!subtotalTocado && sumaLista > 0) {
-    campoSubtotal.value = sumaLista;
+    campoSubtotal.value = sugerido;
   }
+  mostrarPromo(promo, sugerido);
 
   var subtotal = Number(campoSubtotal.value) || 0;
   var descuento = calcularDescuento(subtotal);
@@ -294,6 +353,27 @@ function actualizar() {
     if (campo.classList.contains("campo-invalido")) { validarCampo(campo); }
   });
   mostrarDebe(total);
+}
+
+function mostrarPromo(promo, sugerido) {
+  var caja = document.getElementById("textoPromo");
+  caja.textContent = "";
+  caja.hidden = promo.combos.length === 0;
+  if (promo.combos.length === 0) { return; }
+  var nombres = promo.combos.map(function (c) { return c.nombre + (c.veces > 1 ? " ×" + c.veces : ""); });
+  var texto = "Promoción aplicada: " + nombres.join(", ") + ". Ahorro de " + pesos(promo.descuento) + ".";
+  if (subtotalTocado && Number(campoSubtotal.value) !== sugerido) {
+    texto += " Cambiaste el precio a mano; con la promoción quedaría en " + pesos(sugerido) + ". ";
+    var boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "btn btn-outline btn-sm";
+    boton.textContent = "Usar precio de la promoción";
+    boton.addEventListener("click", function () { subtotalTocado = false; actualizar(); });
+    caja.appendChild(document.createTextNode(texto));
+    caja.appendChild(boton);
+    return;
+  }
+  caja.textContent = texto;
 }
 
 function mostrarDebe(total) {
