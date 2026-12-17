@@ -15,6 +15,9 @@
     </svg>
   </div>
 
+  {% from "_iconos.html" import icono %}
+  {% include "_aviso_cierre.html" %}
+
   {% if mensaje %}<div class="adm-msg {{ tipo }}">{{ mensaje }}</div>{% endif %}
 
   <div class="adm-stats tres">

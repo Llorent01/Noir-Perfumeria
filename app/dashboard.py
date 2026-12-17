@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, request
 from app import finanzas
 from app.creditos import resumen_creditos
 from app.models import Socio
-from app.retiros import cuentas
+from app.retiros import cuentas, aviso_cierre
 from app.socio import calcular as calcular_socio
 from app.ganancias import ganancias_por_mes
 from flask_login import current_user
@@ -58,6 +58,7 @@ def inicio():
     return render_template(
         "admin_dashboard.html",
         r=resumen,
+        aviso=aviso_cierre(cuentas()),
         reparto=reparto_en_mano(resumen["en_mano"]),
         ganancias_mes=ganancias_por_mes(solo_actual=True),
         duenos=nombres_duenos(),

@@ -235,3 +235,17 @@ def test_lo_que_no_se_retira_en_el_mes_pasa_a_capital_de_noir(admin_cliente, per
     retirar(admin_cliente, 1, 1000)
     assert Retiro.query.count() == 0
     assert "Pasó a capital de Noir" in admin_cliente.get("/admin/retiros/").get_data(as_text=True)
+
+
+def test_aviso_de_cierre_de_mes_en_retiros_y_dashboard(admin_cliente):
+    for ruta in ("/admin/retiros/", "/admin/"):
+        texto = admin_cliente.get(ruta).get_data(as_text=True)
+        assert "aviso-cierre" in texto and "pasa a capital de Noir" in texto
+
+
+def test_aviso_cierre_calcula_el_ultimo_dia_del_mes(app):
+    from app.retiros import aviso_cierre, cuentas
+    with app.app_context():
+        a = aviso_cierre(cuentas())
+        assert a["limite"].split(" de ")[0] in ("28", "29", "30", "31")
+        assert a["siguiente"].startswith("1 de ")

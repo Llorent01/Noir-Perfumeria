@@ -6,8 +6,8 @@ from app.auth import admin_requerido, admin_o_socio
 from app.database import db
 from app.models import Perfume, Pedido, DetallePedido, Abono
 from app.inventario import devolver_stock
-from app.utilidades import leer_fecha, hoy
-from datetime import datetime
+from app.utilidades import leer_fecha, hoy, ahora
+from datetime import datetime, timedelta
 
 ventas = Blueprint("ventas", __name__, url_prefix="/admin/ventas")
 
@@ -239,6 +239,13 @@ def nueva():
                 error = "Lo que pagó no puede ser mayor que el total."
 
         if error == "":
+            # Si llega la misma venta (mismo cliente y total, del mismo usuario) en los últimos 30 segundos,
+            # es un doble clic o un reenvío: no se guarda otra vez
+            repetida = Pedido.query.filter(Pedido.usuario_id == current_user.id,
+                                           Pedido.cliente_nombre == d["cliente"], Pedido.total == total,
+                                           Pedido.fecha >= ahora() - timedelta(seconds=30)).first()
+            if repetida is not None:
+                return redirect(url_for("ventas.lista", msg="registrada"))
             try:
                 pedido = Pedido(cliente_nombre=d["cliente"], subtotal=subtotal, descuento=descuento,
                                 descuento_porcentaje=porcentaje, total=total, estado="registrado",

@@ -142,9 +142,29 @@ function activarValidacion(formulario) {
     if (primerError !== null) {
       e.preventDefault();
       primerError.focus();
+      return;
     }
+    // Evita que un doble clic guarde dos veces lo mismo
+    if (formulario.dataset.enviando === "1") {
+      e.preventDefault();
+      return;
+    }
+    formulario.dataset.enviando = "1";
+    formulario.querySelectorAll('button[type="submit"]').forEach(function (boton) {
+      boton.classList.add("enviando");
+    });
   });
 }
+
+// Si la persona vuelve atrás con el navegador, el formulario queda listo otra vez
+window.addEventListener("pageshow", function () {
+  document.querySelectorAll("form.form-validar").forEach(function (formulario) {
+    formulario.dataset.enviando = "";
+    formulario.querySelectorAll("button.enviando").forEach(function (boton) {
+      boton.classList.remove("enviando");
+    });
+  });
+});
 
 document.addEventListener("DOMContentLoaded", function () {
   var formularios = document.querySelectorAll("form.form-validar");

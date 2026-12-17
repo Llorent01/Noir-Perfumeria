@@ -170,3 +170,16 @@ def test_el_socio_solo_abre_su_venta_y_no_puede_cambiarla(app, admin_cliente, pe
     for ruta in (f"/admin/ventas/{mia.id}/abono", f"/admin/ventas/{mia.id}/fecha", f"/admin/ventas/{mia.id}/eliminar"):
         assert cliente.post(ruta, data={"token": TOKEN, "monto": "1000"}).status_code == 403
     assert Pedido.query.count() == 2
+
+
+def test_misma_venta_dos_veces_seguidas_no_se_duplica(admin_cliente, perfume):
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
+    r = admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
+    assert "msg=registrada" in r.headers["Location"]
+    assert Pedido.query.count() == 1
+
+
+def test_venta_parecida_pero_con_otro_cliente_si_se_guarda(admin_cliente, perfume):
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume))
+    admin_cliente.post("/admin/ventas/nueva", data=venta(perfume, cliente="Otra persona"))
+    assert Pedido.query.count() == 2

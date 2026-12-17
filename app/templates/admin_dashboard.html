@@ -13,6 +13,9 @@
     </svg>
   </div>
 
+  {% from "_iconos.html" import icono %}
+  {% include "_aviso_cierre.html" %}
+
   <div class="dash-acciones">
     <a href="{{ url_for('ventas.nueva') }}" class="btn btn-primary">Registrar venta</a>
     <a href="{{ url_for('gastos.formulario') }}" class="btn btn-outline">Registrar gasto</a>

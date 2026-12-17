@@ -1,0 +1,12 @@
+{# Aviso: hasta cuándo se puede retirar la ganancia del mes #}
+<div class="aviso-cierre {{ 'urgente' if aviso.urgente }}" role="status">
+  <div class="aviso-cierre-icono">{{ icono("reloj") }}</div>
+  <div class="aviso-cierre-texto">
+    <strong>Retiros de {{ aviso.mes }}: hasta el {{ aviso.limite }}</strong>
+    <span>{{ aviso.cuando }}. Lo que no se retire pasa a capital de Noir el {{ aviso.siguiente }}.</span>
+    <span class="aviso-cierre-montos">
+      {% for f in aviso.filas %}{{ f.nombre }} puede retirar <b>{{ f.disponible|pesos }}</b>{% if not loop.last %} · {% endif %}{% endfor %}
+    </span>
+  </div>
+  {% if request.endpoint != 'retiros.inicio' %}<a class="btn btn-outline btn-sm" href="{{ url_for('retiros.inicio') }}">Ir a retiros</a>{% endif %}
+</div>

@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, abort
 from flask_login import current_user
 from sqlalchemy import func
@@ -112,6 +112,32 @@ def cuentas():
             "en_mano": en_mano, "socios": de_los_socios, "reservado": reservado, "libre": libre}
 
 
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+         "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def aviso_cierre(c):
+    """Hasta cuándo se puede retirar la ganancia del mes antes de que pase a capital de Noir."""
+    hoy_ = hoy()
+    if hoy_.month == 12:
+        primero_siguiente = date(hoy_.year + 1, 1, 1)
+    else:
+        primero_siguiente = date(hoy_.year, hoy_.month + 1, 1)
+    ultimo = primero_siguiente - timedelta(days=1)
+    dias = (ultimo - hoy_).days
+    if dias == 0:
+        cuando = "Hoy es el último día"
+    elif dias == 1:
+        cuando = "Falta 1 día"
+    else:
+        cuando = "Faltan " + str(dias) + " días"
+    return {"mes": MESES[hoy_.month - 1],
+            "limite": str(ultimo.day) + " de " + MESES[ultimo.month - 1],
+            "siguiente": "1 de " + MESES[primero_siguiente.month - 1],
+            "cuando": cuando, "urgente": dias <= 5,
+            "filas": [{"nombre": f["nombre"], "disponible": f["puede_retirar"]} for f in c["filas"]]}
+
+
 def barra_en_mano(c):
     """Cómo se reparte el dinero en mano: socios, lo que cada dueño puede sacar ahora y lo que se queda en Noir."""
     nombres = nombres_duenos()
@@ -172,7 +198,7 @@ def inicio():
     mensajes = {"guardado": ("Retiro registrado.", "ok"), "eliminado": ("Retiro eliminado.", "ok")}
     mensaje, tipo = mensajes.get(request.args.get("msg"), ("", "ok"))
     historial = Retiro.query.order_by(Retiro.fecha.desc(), Retiro.id.desc()).all()
-    return render_template("admin_retiros.html", c=c, d=d, error=error, historial=historial, nombres=nombres_duenos(), mi_dueno=mi_dueno,
+    return render_template("admin_retiros.html", c=c, aviso=aviso_cierre(c), d=d, error=error, historial=historial, nombres=nombres_duenos(), mi_dueno=mi_dueno,
                            mensaje=mensaje, tipo=tipo, hoy=hoy().isoformat(), token=token_csrf(),
                            total_retirado=sum(r.monto for r in historial), barra=barra_en_mano(c))
 
